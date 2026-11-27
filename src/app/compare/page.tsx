@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import CafeImage from "@/components/CafeImage";
 import Icon from "@/components/Icon";
 import { ScoreNumeral, StatusTag } from "@/components/Score";
@@ -68,12 +68,6 @@ export default function ComparePage() {
   const { location } = useLocation();
   const [q, setQ] = useState("");
 
-  // Shareable: /compare?ids=a,b
-  useEffect(() => {
-    const p = new URLSearchParams(window.location.search).get("ids");
-    if (p) p.split(",").slice(0, MAX_COMPARE).forEach((id) => !ids.includes(id) && toggle(id));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const cafes = useMemo(() => ids.map((id) => byId(id)).filter((x): x is ScoredCafe => !!x), [ids, byId]);
   const candidates = useMemo(() => scored.filter((s) => !ids.includes(s.cafe.id) && matchesText(s, q)).slice(0, 8), [scored, ids, q]);

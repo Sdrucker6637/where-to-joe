@@ -281,6 +281,13 @@ await test("visits: log a visit with a photo; persists", async () => {
   eq(await page.locator('[data-testid="visit-list"] img').count(), 1, "photo attached");
 });
 
+await test("compare: shareable ?ids= link loads that selection", async () => {
+  await page.goto(BASE + "/compare?ids=demo_4,demo_9");
+  await page.locator('[data-testid="compare-cards"]').waitFor();
+  const t = await page.locator('[data-testid="compare-cards"]').innerText();
+  expect(t.includes("Copperpot") && t.includes("Café Ondine") && !t.includes("Linden"), "shared selection replaces stored one");
+});
+
 await test("no uncaught page errors", async () => {
   expect(pageErrors.length === 0, pageErrors.join(" | "));
 });
