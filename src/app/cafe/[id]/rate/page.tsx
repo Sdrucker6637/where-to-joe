@@ -1,0 +1,214 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import Icon from "@/components/Icon";
+import ScoreInput from "@/components/ScoreInput";
+import { ScoreNumeral, StatusTag } from "@/components/Score";
+import { ErrorNote, LoadingRows, NotFoundCafe } from "@/components/States";
+import { useCafes } from "@/lib/cafes-context";
+import { CATEGORY_META, PRICE_LABELS, WORK_META } from "@/lib/categories";
+import type { CafePatch } from "@/lib/data/store";
+import { fmtScore, MIN_WORK_SUBS_FOR_CATEGORY, scoreCafe } from "@/lib/scoring";
+import { DIRECT_CATEGORIES, WORK_SUBCATEGORIES, type Cafe } from "@/lib/types";
+import { useDocTitle } from "@/lib/useDocTitle";
+
+type Draft = Pick<Cafe, "ratings" | "workability" | "tags" | "neighborhood" | "city" | "address" | "priceLevel">;
+
+const pick = (c: Cafe): Draft => structuredClone({
+  ratings: c.ratings,
+  workability: c.workability,
+  tags: c.tags,
+  neighborhood: c.neighborhood,
+  city: c.city,
+  address: c.address,
+  priceLevel: c.priceLevel,
+});
+
+/** Field-level diff so concurrent editors only overwrite what they changed. */
+function diff(before: Draft, after: Draft): CafePatch {
+  const p: CafePatch = {};
+  for (const k of DIRECT_CATEGORIES) if (before.ratings[k] !== after.ratings[k]) p[`ratings.${k}`] = after.ratings[k];
+  for (const k of WORK_SUBCATEGORIES) {
+    if (before.workability[k].score !== after.workability[k].score) p[`workability.${k}.score`] = after.workability[k].score;
+    if (before.workability[k].note !== after.workability[k].note) p[`workability.${k}.note`] = after.workability[k].note;
+  }
+  if (before.tags.join("|") !== after.tags.join("|")) p.tags = after.tags;
+  for (const k of ["neighborhood", "city", "address", "priceLevel"] as const) if (before[k] !== after[k]) p[k] = after[k];
+  return p;
+}
+
+export default function RatePage({ params }: { params: { id: string } }) {
+  const { byId, loading, update } = useCafes();
+  const router = useRouter();
+  const s = byId(params.id);
+  const [original, setOriginal] = useState<Draft | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [tagText, setTagText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useDocTitle(s ? `Rate ${s.cafe.name}` : "Rate");
+
+  useEffect(() => {
+    if (s && !draft) {
+      setOriginal(pick(s.cafe));
+      setDraft(pick(s.cafe));
+    }
+  }, [s, draft]);
+
+  const preview = useMemo(() => (draft ? scoreCafe(draft) : null), [draft]);
+
+  if (loading) return <div className="mx-auto max-w-3xl px-6 py-12"><LoadingRows rows={3} /></div>;
+  if (!s) return <NotFoundCafe />;
+  if (!draft || !original || !preview) return null;
+
+  const c = s.cafe;
+  const setRating = (k: (typeof DIRECT_CATEGORIES)[number], v: number | null) => setDraft((d) => d && { ...d, ratings: { ...d.ratings, [k]: v } });
+  const setWork = (k: (typeof WORK_SUBCATEGORIES)[number], patch: Partial<{ score: number | null; note: string }>) =>
+    setDraft((d) => d && { ...d, workability: { ...d.workability, [k]: { ...d.workability[k], ...patch } } });
+
+  function addTags(raw: string) {
+    const next = raw
+      .split(",")
+      .map((t) => t.trim().toLowerCase().replace(/\s+/g, " ").slice(0, 30))
+      .filter(Boolean);
+    if (!next.length) return;
+    setDraft((d) => d && { ...d, tags: Array.from(new Set([...d.tags, ...next])).slice(0, 12) });
+    setTagText("");
+  }
+
+  async function save() {
+    if (!draft || !original) return;
+    const patch = diff(original, draft);
+    if (tagText.trim()) {
+      // Include a typed-but-not-added tag.
+      const extra = tagText.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean);
+      patch.tags = Array.from(new Set([...draft.tags, ...extra])).slice(0, 12);
+    }
+    setBusy(true);
+    setErr(null);
+    try {
+      if (Object.keys(patch).length) {
+        const rated = DIRECT_CATEGORIES.some((k) => draft.ratings[k] !== null) || WORK_SUBCATEGORIES.some((k) => draft.workability[k].score !== null);
+        await update(c.id, { ...patch, ratedAt: rated ? Date.now() : null });
+      }
+      router.push(`/cafe/${c.id}`);
+    } catch (e) {
+      console.error(e);
+      setErr("Couldn't save your ratings. Check your connection and try again — nothing was lost on this page.");
+      setBusy(false);
+    }
+  }
+
+  const dirty = Object.keys(diff(original, draft)).length > 0 || tagText.trim() !== "";
+
+  return (
+    <div className="mx-auto max-w-page px-4 sm:px-6">
+      <nav className="pt-6 text-[13px]" aria-label="Breadcrumb">
+        <Link href={`/cafe/${c.id}`} className="inline-flex items-center gap-1 text-muted hover:text-espresso"><Icon name="arrowLeft" size={14} /> {c.name}</Link>
+      </nav>
+      <header className="border-b border-espresso/80 pb-5 pt-3">
+        <p className="label">Rating sheet</p>
+        <h1 className="font-serif text-4xl sm:text-5xl">{c.name}</h1>
+        <p className="mt-2 max-w-2xl text-[14px] text-roast">
+          Score what you've actually experienced, 0–10. Leave anything you haven't tried as <em>Not rated</em> — missing scores are never counted as zero.
+        </p>
+      </header>
+
+      <div className="grid gap-10 py-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="space-y-10">
+          <section aria-labelledby="primary-h">
+            <h2 id="primary-h" className="font-serif text-2xl">Primary categories</h2>
+            <div className="divide-y divide-line">
+              {DIRECT_CATEGORIES.map((k) => (
+                <ScoreInput key={k} label={CATEGORY_META[k].label} hint={CATEGORY_META[k].blurb} value={draft.ratings[k]} onChange={(v) => setRating(k, v)} testId={`rate-${k}`} />
+              ))}
+            </div>
+          </section>
+
+          <section aria-labelledby="work-h">
+            <div className="flex items-baseline justify-between">
+              <h2 id="work-h" className="font-serif text-2xl">Workability details</h2>
+              <span className="num text-[13px] text-muted">{preview.workability.ratedCount}/6 rated</span>
+            </div>
+            <p className="text-[13px] text-muted">
+              The sixth category: the mean of these six. Rate only what you've verified — Wi-Fi, outlets, seating and noise are never assumed from reviews.
+              It counts toward the overall score once {MIN_WORK_SUBS_FOR_CATEGORY} details are rated.
+            </p>
+            <div className="divide-y divide-line">
+              {WORK_SUBCATEGORIES.map((k) => (
+                <div key={k} className="pb-3">
+                  <ScoreInput label={WORK_META[k].label} hint={WORK_META[k].hint} value={draft.workability[k].score} onChange={(v) => setWork(k, { score: v })} testId={`work-${k}`} />
+                  <label className="block">
+                    <span className="sr-only">{WORK_META[k].label} note</span>
+                    <input className="input !py-1.5 text-[13px]" placeholder={WORK_META[k].placeholder} value={draft.workability[k].note} maxLength={280} onChange={(e) => setWork(k, { note: e.target.value })} />
+                  </label>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section aria-labelledby="about-h" className="space-y-4">
+            <h2 id="about-h" className="font-serif text-2xl">About the place</h2>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="sm:col-span-2"><span className="label mb-1 block">Address</span><input className="input" value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} /></label>
+              <label><span className="label mb-1 block">Neighborhood</span><input className="input" value={draft.neighborhood} onChange={(e) => setDraft({ ...draft, neighborhood: e.target.value })} /></label>
+              <label><span className="label mb-1 block">City</span><input className="input" value={draft.city} onChange={(e) => setDraft({ ...draft, city: e.target.value })} /></label>
+            </div>
+            <fieldset>
+              <legend className="label mb-2">Price</legend>
+              <div className="flex flex-wrap gap-1.5">
+                {[null, 1, 2, 3, 4].map((p) => (
+                  <button type="button" key={String(p)} className={`chip ${draft.priceLevel === p ? "chip-on" : ""}`} aria-pressed={draft.priceLevel === p} onClick={() => setDraft({ ...draft, priceLevel: p })}>
+                    {p === null ? "Unknown" : PRICE_LABELS[p]}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <div>
+              <span className="label mb-2 block">Characteristics</span>
+              <ul className="mb-2 flex flex-wrap gap-1.5">
+                {draft.tags.map((t) => (
+                  <li key={t} className="inline-flex items-center gap-1 rounded-sm bg-stone px-2 py-0.5 text-[13px]">
+                    {t}
+                    <button type="button" aria-label={`Remove ${t}`} onClick={() => setDraft({ ...draft, tags: draft.tags.filter((x) => x !== t) })} className="text-muted hover:text-espresso"><Icon name="close" size={11} /></button>
+                  </li>
+                ))}
+              </ul>
+              <form onSubmit={(e) => { e.preventDefault(); addTags(tagText); }} className="flex gap-2">
+                <input className="input" value={tagText} onChange={(e) => setTagText(e.target.value)} placeholder="e.g. pour-over, pastries, outdoor seating" aria-label="Add characteristics, comma separated" />
+                <button className="btn-secondary shrink-0">Add</button>
+              </form>
+            </div>
+          </section>
+        </div>
+
+        <aside className="lg:sticky lg:top-24 lg:self-start">
+          <div className="border border-line bg-paper p-5" aria-live="polite">
+            <p className="label mb-1">Live score</p>
+            <span data-testid="preview-overall"><ScoreNumeral value={preview.overall} status={preview.status} size="xl" /></span>
+            <div className="mt-2"><StatusTag status={preview.status} rated={preview.ratedCount} total={preview.total} workRated={preview.workability.ratedCount} /></div>
+            <dl className="mt-4 space-y-1 border-t border-line pt-3 text-[13px]">
+              {DIRECT_CATEGORIES.map((k) => (
+                <div key={k} className="flex justify-between"><dt className="text-muted">{CATEGORY_META[k].label}</dt><dd className="num">{fmtScore(preview.categories[k])}</dd></div>
+              ))}
+              <div className="flex justify-between font-medium">
+                <dt>Workability</dt>
+                <dd className="num" data-testid="preview-work">
+                  {fmtScore(preview.workability.score)}
+                  {preview.workability.score !== null && !preview.workability.countsAsCategory && <span className="text-[11px] font-normal text-clay"> (not counted)</span>}
+                </dd>
+              </div>
+            </dl>
+            {err && <div className="mt-4"><ErrorNote>{err}</ErrorNote></div>}
+            <div className="mt-5 flex gap-2">
+              <button className="btn-primary flex-1" onClick={save} disabled={busy || !dirty} data-testid="save-ratings">{busy ? "Saving…" : "Save ratings"}</button>
+              <Link href={`/cafe/${c.id}`} className="btn-ghost">Cancel</Link>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

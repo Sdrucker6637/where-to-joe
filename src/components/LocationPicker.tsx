@@ -1,0 +1,248 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { geocode, ApiError } from "@/lib/api";
+import { RADIUS_OPTIONS_MI } from "@/lib/geo";
+import { DEFAULT_LOCATION, useLocation } from "@/lib/location-context";
+import type { PlaceResult } from "@/lib/types";
+import Icon from "./Icon";
+
+export function RadiusControl({ compact = false }: { compact?: boolean }) {
+  const { radiusMi, setRadius } = useLocation();
+  return (
+    <div role="radiogroup" aria-label="Search radius" className="inline-flex rounded border border-line bg-paper p-0.5">
+      {RADIUS_OPTIONS_MI.map((r) => (
+        <button
+          key={r}
+          type="button"
+          role="radio"
+          aria-checked={radiusMi === r}
+          onClick={() => setRadius(r)}
+          className={`num rounded-sm px-2.5 py-1 text-[13px] transition-colors ${
+            radiusMi === r ? "bg-espresso text-ivory" : "text-roast hover:bg-stone"
+          } ${compact ? "px-2" : ""}`}
+        >
+          {r} mi
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Full location chooser: search, device location, saved places, radius. */
+export function LocationPanel({ onDone }: { onDone?: () => void }) {
+  const loc = useLocation();
+  const [q, setQ] = useState("");
+  const [results, setResults] = useState<PlaceResult[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [saveLabel, setSaveLabel] = useState("");
+  const inputId = useId();
+  const prevStatus = useRef(loc.deviceStatus);
+
+  useEffect(() => {
+    // Close once a device fix lands.
+    if (prevStatus.current === "locating" && loc.deviceStatus === "idle") onDone?.();
+    prevStatus.current = loc.deviceStatus;
+  }, [loc.deviceStatus, onDone]);
+
+  async function search(e: FormEvent) {
+    e.preventDefault();
+    if (!q.trim()) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await geocode(q.trim(), loc.location);
+      setResults(r.filter((x) => x.lat !== null && x.lng !== null));
+    } catch (e) {
+      setResults(null);
+      setErr(e instanceof ApiError ? e.message : "Location search failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function choose(p: PlaceResult) {
+    loc.setLocation({
+      id: `q_${p.placeId}`,
+      label: p.name || p.address,
+      address: p.address,
+      lat: p.lat as number,
+      lng: p.lng as number,
+      source: "search",
+    });
+    setResults(null);
+    setQ("");
+    onDone?.();
+  }
+
+  const deviceMsg: Record<string, string> = {
+    locating: "Finding you…",
+    denied: "Location permission was denied — search for an address instead.",
+    unavailable: "This browser can't share its location — search for an address instead.",
+    error: "Couldn't get your location. Try again or search for an address.",
+  };
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <p className="label mb-1">Starting from</p>
+        <p className="font-serif text-xl leading-tight" data-testid="current-location">{loc.location.label}</p>
+        {loc.location.address && loc.location.address !== loc.location.label && (
+          <p className="text-[13px] text-muted">{loc.location.address}</p>
+        )}
+      </div>
+
+      <form onSubmit={search} className="space-y-2" role="search">
+        <label htmlFor={inputId} className="label block">Change location</label>
+        <div className="flex gap-2">
+          <input
+            id={inputId}
+            className="input"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Address, landmark, business, neighborhood or city"
+            autoComplete="off"
+          />
+          <button className="btn-primary shrink-0" disabled={busy || !q.trim()}>
+            {busy ? "…" : "Find"}
+          </button>
+        </div>
+        {err && <p role="alert" className="text-[13px] text-danger">{err}</p>}
+        {results && results.length === 0 && <p className="text-[13px] text-muted">No matching places. Try adding a city.</p>}
+        {results && results.length > 0 && (
+          <ul className="divide-y divide-line rounded border border-line bg-paper" aria-label="Location results">
+            {results.map((p) => (
+              <li key={p.placeId}>
+                <button type="button" onClick={() => choose(p)} className="flex w-full items-start gap-2 px-3 py-2 text-left hover:bg-stone/60">
+                  <Icon name="pin" className="mt-0.5 shrink-0 text-sage-ink" />
+                  <span>
+                    <span className="block text-sm font-medium">{p.name}</span>
+                    <span className="block text-[12.5px] text-muted">{p.address}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </form>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className="btn-secondary btn-sm" onClick={loc.useDeviceLocation} disabled={loc.deviceStatus === "locating"}>
+          <Icon name="locate" /> Use my current location
+        </button>
+        {loc.location.source !== "default" && (
+          <button type="button" className="btn-ghost btn-sm" onClick={() => { loc.setLocation(DEFAULT_LOCATION); onDone?.(); }}>
+            Reset to {DEFAULT_LOCATION.label}
+          </button>
+        )}
+      </div>
+      {deviceMsg[loc.deviceStatus] && (
+        <p role="status" className={`text-[13px] ${loc.deviceStatus === "locating" ? "text-muted" : "text-danger"}`}>
+          {deviceMsg[loc.deviceStatus]}
+        </p>
+      )}
+
+      <div>
+        <p className="label mb-2">Search radius</p>
+        <RadiusControl />
+      </div>
+
+      <div className="rule pt-4">
+        <p className="label mb-2">Saved locations</p>
+        {loc.saved.length === 0 && <p className="mb-2 text-[13px] text-muted">Save places you start from often — home, office, a favorite park.</p>}
+        <ul className="mb-3 space-y-1">
+          {loc.saved.map((s) => {
+            const active = Math.abs(s.lat - loc.location.lat) < 1e-5 && Math.abs(s.lng - loc.location.lng) < 1e-5;
+            return (
+              <li key={s.id} className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => { loc.setLocation(s); onDone?.(); }}
+                  className={`flex-1 truncate rounded px-2 py-1.5 text-left text-sm hover:bg-stone/60 ${active ? "bg-sage-wash font-medium" : ""}`}
+                  aria-current={active ? "true" : undefined}
+                >
+                  {s.label}
+                </button>
+                <button type="button" className="btn-ghost btn-sm !px-1.5" onClick={() => loc.removeSaved(s.id)} aria-label={`Remove saved location ${s.label}`}>
+                  <Icon name="close" size={14} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {!loc.isSaved(loc.location) && (
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              loc.saveCurrent(saveLabel.trim() || undefined);
+              setSaveLabel("");
+            }}
+          >
+            <input
+              className="input !py-1.5"
+              value={saveLabel}
+              onChange={(e) => setSaveLabel(e.target.value)}
+              placeholder={`Name (e.g. Office) — ${loc.location.label}`}
+              aria-label="Name for saved location"
+            />
+            <button className="btn-secondary btn-sm shrink-0">Save current</button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Header chip that opens the location panel. */
+export default function LocationPicker({ align = "right" }: { align?: "left" | "right" }) {
+  const { location, radiusMi } = useLocation();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onClick = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClick);
+    };
+  }, [open]);
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        className="flex min-w-0 max-w-[16rem] items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1.5 text-[13px] text-roast hover:border-roast"
+        data-testid="location-chip"
+      >
+        <Icon name="pin" className="shrink-0 text-sage-ink" />
+        <span className="truncate">
+          <span className="font-medium text-espresso">{location.label}</span>
+          <span className="text-muted"> · {radiusMi} mi</span>
+        </span>
+        <Icon name="chevronDown" size={14} className="shrink-0" />
+      </button>
+      {open && (
+        <div
+          role="dialog"
+          aria-label="Choose starting location"
+          className={`fixed inset-x-3 top-16 z-50 max-h-[80vh] overflow-y-auto border border-line bg-ivory p-5 shadow-[0_8px_30px_rgb(41_45_40/0.12)] sm:absolute sm:inset-x-auto sm:top-full sm:mt-2 sm:w-[24rem] ${
+            align === "right" ? "sm:right-0" : "sm:left-0"
+          }`}
+        >
+          <LocationPanel onDone={() => setOpen(false)} />
+        </div>
+      )}
+    </div>
+  );
+}

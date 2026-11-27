@@ -1,0 +1,118 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------- Where to Joe? design tokens (RGB triplets) ---------- */
+:root {
+  --ivory: 247 246 240;     /* #F7F6F0 */
+  --paper: 252 251 247;     /* #FCFBF7 */
+  --stone: 233 233 225;     /* #E9E9E1 — lighter working tint of #D9D9CF */
+  --line: 217 217 207;      /* #D9D9CF */
+  --espresso: 41 45 40;     /* #292D28 */
+  --roast: 74 79 71;        /* #4A4F47 */
+  --muted: 104 108 98;      /* #686C62 — 5.0:1 on ivory */
+  --sage: 130 151 125;      /* #82977D */
+  --sage-ink: 79 98 74;     /* #4F624A — 6.2:1 on ivory */
+  --sage-wash: 229 234 225; /* #E5EAE1 */
+  --crema: 239 233 219;     /* #EFE9DB */
+  --clay: 150 98 58;        /* #96623A — provisional marks */
+  --clay-wash: 244 234 222;
+  --danger: 157 59 47;
+
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-sans: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+
+  color-scheme: light;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-ivory text-espresso font-sans antialiased;
+    font-size: 15px;
+    line-height: 1.5;
+    font-feature-settings: "kern", "liga";
+  }
+  h1, h2, h3 {
+    @apply font-serif text-espresso;
+    font-optical-sizing: auto;
+    letter-spacing: -0.01em;
+  }
+  ::selection {
+    background: rgb(var(--sage) / 0.35);
+  }
+  :focus-visible {
+    outline: 2px solid rgb(var(--sage-ink));
+    outline-offset: 2px;
+  }
+  button, [role="button"] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@layer components {
+  .label {
+    @apply font-sans text-[11px] font-semibold uppercase tracking-label text-muted;
+  }
+  .num {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .rule {
+    @apply border-t border-line;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded border px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn border-espresso bg-espresso text-ivory hover:bg-roast;
+  }
+  .btn-secondary {
+    @apply btn border-line bg-paper text-espresso hover:border-roast;
+  }
+  .btn-ghost {
+    @apply btn border-transparent text-roast hover:bg-stone/60 hover:text-espresso;
+  }
+  .btn-sm {
+    @apply px-2.5 py-1.5 text-[13px];
+  }
+  .input {
+    @apply w-full rounded border border-line bg-paper px-3 py-2 text-sm text-espresso placeholder:text-muted/80 focus:border-sage-ink focus:outline-none focus:ring-1 focus:ring-sage-ink;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1 text-[13px] text-roast transition-colors hover:border-roast;
+  }
+  .chip-on {
+    @apply border-sage-ink bg-sage-wash text-espresso;
+  }
+  .card {
+    @apply border border-line bg-paper;
+  }
+  .link {
+    @apply text-sage-ink underline decoration-sage/50 underline-offset-2 hover:decoration-sage-ink;
+  }
+  .skeleton {
+    @apply animate-pulse bg-stone;
+  }
+}
+
+/* Google Maps info-window chrome toned down to match the journal. */
+.gm-style .gm-style-iw-c {
+  border-radius: 4px !important;
+  padding: 0 !important;
+  box-shadow: 0 2px 10px rgb(41 45 40 / 0.18) !important;
+}
+.gm-style .gm-style-iw-d {
+  overflow: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
