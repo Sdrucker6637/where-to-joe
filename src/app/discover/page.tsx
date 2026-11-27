@@ -38,11 +38,15 @@ function sortList(list: ScoredCafe[], sort: Sort, origin: { lat: number; lng: nu
 }
 
 export default function DiscoverPage() {
-  const { scored, loading, cafes } = useCafes();
+  const { scored, loading, cafes, excluded } = useCafes();
   const { location } = useLocation();
   const [f, setF] = useState<CafeFilters>(emptyFilters);
   const [sort, setSort] = useState<Sort>("overall");
-  const [showGoogle, setShowGoogle] = useState(false);
+  // The Google search runs from the same search box — on Enter or the
+  // button below the results — so it never bills per keystroke.
+  const [googleQuery, setGoogleQuery] = useState<string | null>(null);
+  const [showExcluded, setShowExcluded] = useState(false);
+  const searchGoogle = () => f.text.trim() && setGoogleQuery(f.text.trim());
   const set = <K extends keyof CafeFilters>(k: K, v: CafeFilters[K]) => setF((x) => ({ ...x, [k]: v }));
   const toggleIn = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
@@ -62,19 +66,31 @@ export default function DiscoverPage() {
         kicker="Discover"
         tone="crema"
         title={<>Browse the <em className="text-terracotta-ink">journal</em></>}
-        intro="Search by name, neighborhood, address, city or characteristic — independent of where you are."
+        intro="Search and browse every cafe in the journal by name, neighborhood, address, city or characteristic. Press Enter to also search Google for cafes not in the journal yet."
       >
-        <label className="relative block max-w-3xl">
-          <span className="sr-only">Search cafes</span>
+        <form
+          role="search"
+          className="relative block max-w-3xl"
+          onSubmit={(e) => {
+            e.preventDefault();
+            searchGoogle();
+          }}
+        >
+          <label htmlFor="discover-q" className="sr-only">Search cafes</label>
           <Icon name="search" size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-terracotta" />
           <input
             className="input !rounded-full !border-2 !border-espresso !py-3.5 !pl-12 !text-[16px]"
+            id="discover-q"
+            type="search"
             value={f.text}
-            onChange={(e) => set("text", e.target.value)}
+            onChange={(e) => {
+              set("text", e.target.value);
+              if (!e.target.value.trim()) setGoogleQuery(null);
+            }}
             placeholder="e.g. Chelsea, pour-over, Bleecker St, quiet"
             data-testid="discover-search"
           />
-        </label>
+        </form>
       </PageHeader>
 
       <div className="mx-auto grid max-w-page gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
@@ -179,33 +195,61 @@ export default function DiscoverPage() {
           ) : results.length === 0 ? (
             <div className="py-8">
               <EmptyState
-                title={cafes.length === 0 ? "No cafes in the journal yet" : "Nothing matches those filters"}
+                title={cafes.length === 0 ? "No cafes in the journal yet" : "Nothing in the journal matches"}
                 action={
-                  <button className="btn-secondary" onClick={() => setShowGoogle(true)}>
-                    <Icon name="search" size={14} /> Search Google for {f.text ? `“${f.text}”` : "a cafe"}
-                  </button>
+                  f.text.trim() && googleQuery !== f.text.trim() ? (
+                    <button className="btn-secondary" onClick={searchGoogle}>
+                      <Icon name="search" size={14} /> Search Google for “{f.text.trim()}”
+                    </button>
+                  ) : undefined
                 }
               >
-                {cafes.length === 0 ? "Find a cafe on Google Places to start your journal." : "Loosen a filter, or look further afield on Google."}
+                {f.text.trim() ? "Loosen a filter, or look for it on Google." : cafes.length === 0 ? "Search for a cafe by name above to find it on Google Places." : "Loosen a filter to see more cafes."}
               </EmptyState>
             </div>
           ) : (
             <div>{results.map((s) => <CafeCard key={s.cafe.id} s={s} />)}</div>
           )}
 
-          <section className="grain mt-12 border-2 border-espresso bg-ochre-wash p-6" aria-labelledby="google-title">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <div>
-                <p className="kicker">Not in the journal yet?</p>
-                <h2 id="google-title" className="font-serif text-[40px] leading-none">Find a cafe on <em>Google</em></h2>
+          {/* Google results for the same query — no second search box. */}
+          {googleQuery ? (
+            <section className="mt-10 border-t-[3px] border-espresso pt-5" aria-labelledby="google-title" data-testid="discover-google">
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="google-title" className="font-serif text-[34px] leading-none">
+                  On Google: <em className="text-terracotta-ink">“{googleQuery}”</em>
+                </h2>
+                <button className="text-[13px] font-semibold text-roast underline underline-offset-2" onClick={() => setGoogleQuery(null)}>Hide</button>
               </div>
-              {!showGoogle && (
-                <button className="btn-secondary btn-sm" onClick={() => setShowGoogle(true)}>Open search</button>
+              <GoogleCafeSearch query={googleQuery} />
+            </section>
+          ) : (
+            f.text.trim() &&
+            results.length > 0 && (
+              <p className="mt-8 text-[13.5px] text-roast">
+                Not seeing it?{" "}
+                <button className="link font-semibold" onClick={searchGoogle} data-testid="discover-search-google">
+                  Search Google for “{f.text.trim()}”
+                </button>
+              </p>
+            )
+          )}
+
+          {excluded.length > 0 && (
+            <div className="mt-10 text-[13px] text-muted" data-testid="excluded-note">
+              <button className="underline underline-offset-2" aria-expanded={showExcluded} onClick={() => setShowExcluded((v) => !v)}>
+                {excluded.length} journal {excluded.length === 1 ? "entry isn't" : "entries aren't"} counted as cafes
+              </button>
+              {showExcluded && (
+                <ul className="mt-2 space-y-1">
+                  {excluded.map(({ cafe, verdict }) => (
+                    <li key={cafe.id}>
+                      <Link href={`/cafe/${cafe.id}`} className="link font-semibold text-roast">{cafe.name}</Link> — {verdict.reason}
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
-            {showGoogle && <div className="mt-4"><GoogleCafeSearch key={f.text} initialQuery={f.text} /></div>}
-            {!showGoogle && <p className="mt-2 text-sm text-muted">Or <Link href="/nearby" className="link">browse cafes on the map</Link> around your starting location.</p>}
-          </section>
+          )}
         </section>
       </div>
     </div>

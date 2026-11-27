@@ -61,9 +61,13 @@ export interface GoogleInfo {
   businessStatus: string;
   editorialSummary: string;
   types: string[];
+  /** Google's single best-fit type (e.g. "coffee_shop", "gas_station"). */
+  primaryType?: string;
   photos: PlacePhotoRef[];
   fetchedAt: number;
 }
+
+export type ClassOverride = "cafe" | "not_cafe" | null;
 
 export interface Cafe {
   id: string;
@@ -83,6 +87,8 @@ export interface Cafe {
   saved: boolean;
   savedAt: number | null;
   google: GoogleInfo | null;
+  /** Manual correction of the automatic cafe classification; null = automatic. */
+  classOverride?: ClassOverride;
   createdAt: number;
   updatedAt: number;
   ratedAt: number | null;
@@ -122,9 +128,13 @@ export interface PlaceResult {
   rating: number | null;
   userRatingCount: number | null;
   types: string[];
+  primaryType?: string;
   mapsUri: string;
   photo: PlacePhotoRef | null;
   businessStatus: string;
+  /** Set by the server on text-search results: false = not counted as a cafe. */
+  isCafe?: boolean;
+  classReason?: string;
 }
 
 export interface GeoPoint {

@@ -13,13 +13,24 @@ Built with Next.js 14 (App Router), TypeScript, Tailwind, Firebase Firestore, Go
 | Area | What it does |
 |---|---|
 | **Rankings** (home) | Overall leaderboard with photo, neighborhood, distance, workability and the cafe's two strongest categories. You can sort by Overall or any one category. Fully rated and provisional cafes are ranked in **separate tiers**. Side columns show top coffee, best workability, best atmosphere and recently added. The page also has a search box and shows the current starting location. |
-| **Discover** | Search by name, neighborhood, address, city or characteristic. Filter by price, overall score, workability, working traits (Wi-Fi, outlets, calm, seating, tables, linger-friendly), tags, "fully rated only" and "saved only". You can sort five ways. If a cafe isn't in the journal yet, you can search Google Places from here. |
-| **Nearby** | Results list (40%) next to a map (60%). Hovering a listing highlights its marker. Clicking a listing opens the cafe. Clicking a marker highlights its listing and opens a compact preview. Filters, source and sort update the list and the map together. The list combines journal cafes with unrated Google cafes, and you can add any of them with **Add & rate**. On mobile there is a List/Map toggle. |
+| **Discover** | One search box for the whole cafe collection: name, neighborhood, address, city or characteristic. Filter by price, overall score, workability, working traits (Wi-Fi, outlets, calm, seating, tables, linger-friendly), tags, "fully rated only" and "saved only"; sort five ways. Press Enter (or *Search Google*) to look up the same query on Google Places, inline below the journal results. |
+| **Nearby** | Open it and see cafes around the selected starting location, no setup. Shows six random picks (journal cafes and unrated Google cafes) with photo, rating and distance; **Shuffle** draws a new set and doesn't repeat a cafe until everything in range has been shown. *See all* lists every cafe in range by distance. The map always shows exactly the listed cafes; hovering or selecting syncs list and markers. Google-only cafes open their own page (`/place/[id]`) with *Add & rate*. On mobile there is a List/Map toggle. |
 | **Starting location** | Default is 10 Hudson Yards. You can search an address, landmark, business, neighborhood or city, or use your current location. You can save, switch and remove named locations. Radius options are 0.5, 1, 2, 5 and 10 mi (default 1). The location and radius are kept between visits. |
 | **Cafe detail** | Photo and gallery (with Google attribution), leaderboard position, overall score with its status, six category bars, and all six workability details with notes. Also price, hours, website, phone, distance and estimated walking time. The Google rating is shown in its own box. You can log visits (date, notes, observations, reasons to return, photos) and remove the cafe. |
 | **Rating sheet** | 0–10 slider plus a number box for each score, with an explicit *Not rated* state. You can add workability notes, edit tags, price and location fields. A live score preview updates as you type. Saves write only the fields you changed. |
 | **Compare** | Two to four cafes. Shows overall, the six categories, the six workability details, price and distance as bars. The better value in each row is highlighted in sage, and each cafe shows how many categories it leads. Missing values show as *Not rated* and never count as a win. The selection can be shared with `/compare?ids=a,b`. |
 | **Saved** | Shared wishlist. Sort by overall, workability, coffee, date saved or name. You can save from any card, the map preview, the detail page or Google search ("Save for later"). |
+
+## What counts as a cafe
+
+A business is included because it **functions as a cafe**, not because it sells coffee. The rules live in `src/lib/classify.ts` and are shared by the server (Places nearby/search) and the client (journal cafes), so Rankings, Discover, Nearby, Saved and search all agree. There is no list of blocked brands.
+
+- Google's single best-fit **`primaryType`** decides first: `cafe`, `coffee_shop`, `tea_house`, … are cafes; `fast_food_restaurant` / `hamburger_restaurant` are not.
+- Gas stations, convenience stores, grocery/supermarkets, department/discount stores and pharmacies are never cafes, whatever secondary types they carry (e.g. Wawa, 7-Eleven).
+- Bakeries, brunch spots and dessert shops count when Google also lists cafe service (e.g. Paris Baguette).
+- Other businesses (restaurants, bookshops, bars) count only when Google lists a cafe *and* the business is named as one.
+- Nearby also asks Google to leave out fuel, convenience, grocery and fast-food businesses up front, and merges *nearest* and *most popular* rankings for a deeper pool.
+- **Manual corrections:** a cafe page has *Not a cafe? Exclude it* (or *It is a cafe — include it* on an excluded record); a Google-only cafe page has *Not a cafe? Hide it everywhere*; search results that aren't counted as cafes can still be added with *It's a cafe — add & rate*. Corrections are stored on the cafe record (`classOverride`) and always win. Discover lists excluded journal entries for review.
 
 ## Scoring rules
 

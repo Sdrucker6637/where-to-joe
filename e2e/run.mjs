@@ -18,6 +18,8 @@ async function test(name, fn) {
     console.log(`  ✓ ${name}`);
   } catch (e) {
     failures.push(name);
+    console.log(`      at ${page.url()}`);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/fail-${failures.length}.png` }).catch(() => {});
     console.log(`  ✗ ${name}\n      ${String(e.message || e).split("\n")[0]}`);
   }
 }
@@ -29,13 +31,24 @@ const eq = (a, b, msg) => expect(a === b, `${msg}: expected ${JSON.stringify(b)}
 const ESB = { placeId: "ChIJaXQRs6lZwokRY6EFpJnhNNE", name: "Empire State Building", address: "20 W 34th St., New York, NY 10001, USA", neighborhood: "Midtown", city: "New York", lat: 40.748817, lng: -73.985428, priceLevel: null, rating: 4.7, userRatingCount: 1000, types: ["tourist_attraction"], mapsUri: "", photo: null, businessStatus: "OPERATIONAL" };
 const G1 = { ...ESB, placeId: "ChIJgoogleCafeOne000001", name: "Corner Bean (Google)", lat: 40.7512, lng: -74.0001, rating: 4.4, types: ["cafe"], address: "1 Test Ave, New York" };
 const G2 = { ...ESB, placeId: "ChIJgoogleCafeTwo000002", name: "Hudson Cup (Google)", lat: 40.7549, lng: -74.0041, rating: 4.1, types: ["coffee_shop"], address: "2 Test Ave, New York" };
+const G3 = { ...ESB, placeId: "ChIJgoogleBakeryCafe003", name: "Paris Baguette", lat: 40.7525, lng: -73.9990, rating: 4.3, types: ["bakery", "cafe", "coffee_shop"], primaryType: "bakery", address: "3 Test Ave, New York" };
+// Non-cafes Google tags with "cafe"/"coffee_shop". The server drops these; they
+// are included in the mocked response to prove the client never shows them either.
+const WAWA = { ...ESB, placeId: "ChIJwawaConvenience0004", name: "Wawa", lat: 40.7515, lng: -74.0010, rating: 4.2, types: ["convenience_store", "gas_station", "cafe", "coffee_shop"], primaryType: "convenience_store", address: "4 Test Ave" };
+const MCD = { ...ESB, placeId: "ChIJmcdonaldsFastFood05", name: "McDonald's", lat: 40.7520, lng: -74.0030, rating: 3.6, types: ["fast_food_restaurant", "hamburger_restaurant", "cafe", "coffee_shop"], primaryType: "fast_food_restaurant", address: "5 Test Ave" };
+const GOOGLE_NEARBY = [G1, G2, G3, WAWA, MCD];
 
 async function mockGoogle(page) {
   await page.route("**/api/geocode?*", (r) => r.fulfill({ json: { results: [ESB] } }));
-  await page.route("**/api/places/nearby?*", (r) => r.fulfill({ json: { results: [G1, G2] } }));
-  await page.route("**/api/places/details?*", (r) =>
-    r.fulfill({ json: { place: { ...G1, google: { rating: 4.4, userRatingCount: 210, mapsUri: "https://maps.google.com", website: "https://example.com", phone: "(212) 555-0100", openingHours: ["Monday: 7:00 AM – 6:00 PM"], businessStatus: "OPERATIONAL", editorialSummary: "", types: ["cafe"], photos: [], fetchedAt: Date.now() } } } }),
+  await page.route("**/api/places/nearby?*", (r) => r.fulfill({ json: { results: GOOGLE_NEARBY } }));
+  await page.route("**/api/places/search?*", (r) =>
+    r.fulfill({ json: { results: [{ ...G1, isCafe: true }, { ...WAWA, isCafe: false, classReason: "Listed by Google as a convenience store" }] } }),
   );
+  await page.route("**/api/places/details?*", (r) => {
+    const id = new URL(r.request().url()).searchParams.get("id");
+    const p = GOOGLE_NEARBY.find((x) => x.placeId === id) || G1;
+    return r.fulfill({ json: { place: { ...p, google: { rating: p.rating, userRatingCount: 210, mapsUri: "https://maps.google.com", website: "https://example.com", phone: "(212) 555-0100", openingHours: ["Monday: 7:00 AM – 6:00 PM"], businessStatus: "OPERATIONAL", editorialSummary: "", types: p.types, primaryType: p.primaryType, photos: [], fetchedAt: Date.now() } } } });
+  });
 }
 
 const b = await chromium.launch();
@@ -147,13 +160,51 @@ await test("saved locations: save, switch, and use device location", async () =>
   await page.getByRole("button", { name: /Reset to 10 Hudson Yards/ }).click();
 });
 
-await test("nearby: radius changes the result set and persists", async () => {
+const nearbyIds = () => page.locator('[data-testid="nearby-item"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-id")));
+const markerIds = () => page.locator("[data-marker-id]").evaluateAll((els) => els.map((e) => e.getAttribute("data-marker-id")));
+
+await test("nearby: opens straight to random picks — no filters to configure", async () => {
   await page.goto(BASE + "/nearby");
   await page.locator('[data-testid="nearby-item"]').first().waitFor();
+  eq(await page.locator("main select").count(), 0, "no filter dropdowns");
+  eq(await page.locator('[data-testid="nearby-item"]').count(), 6, "six random picks");
+  expect((await page.locator('[data-testid="nearby-count"]').innerText()).includes("of 10"), "pool is 7 journal + 3 Google cafes");
+  eq((await page.locator('[data-testid="nearby-origin"]').innerText()).trim(), "10 Hudson Yards", "uses the selected starting location");
+});
+
+await test("nearby: list and markers stay in sync", async () => {
+  eq(JSON.stringify((await markerIds()).sort()), JSON.stringify((await nearbyIds()).sort()), "one marker per listed cafe");
+});
+
+await test("nearby: shuffle draws a different set and markers follow", async () => {
+  const before = await nearbyIds();
+  await page.click('[data-testid="nearby-shuffle"]');
+  await page.waitForTimeout(200);
+  const after = await nearbyIds();
+  eq(after.length, 6, "still six picks");
+  expect(JSON.stringify([...after].sort()) !== JSON.stringify([...before].sort()), "a different set");
+  const unseen = after.filter((id) => !before.includes(id)).length;
+  eq(unseen, 4, "every cafe not shown last time is shown now (10 in range, 6 per draw)");
+  eq(JSON.stringify((await markerIds()).sort()), JSON.stringify([...after].sort()), "markers match the new picks");
+});
+
+await test("nearby: Wawa and McDonald's never appear, Paris Baguette does", async () => {
+  await page.click('[data-testid="nearby-mode"]');
+  await page.waitForTimeout(150);
+  eq(await page.locator('[data-testid="nearby-item"]').count(), 10, "see all");
+  eq(await page.locator('[data-testid="nearby-item"]', { hasText: "Wawa" }).count(), 0, "no Wawa");
+  eq(await page.locator('[data-testid="nearby-item"]', { hasText: "McDonald" }).count(), 0, "no McDonald's");
+  eq(await page.locator('[data-testid="nearby-item"]', { hasText: "Paris Baguette" }).count(), 1, "bakery-cafe listed");
+  eq(await page.locator("[data-marker-id]").count(), 10, "markers for all");
+});
+
+await test("nearby: radius changes the result set and persists", async () => {
   const radio = (r) => page.getByRole("radio", { name: `${r} mi` }).first();
   await radio("0.5").click();
+  await page.waitForTimeout(200);
   const half = await page.locator('[data-testid="nearby-item"]').count();
   await radio("2").click();
+  await page.waitForTimeout(200);
   const two = await page.locator('[data-testid="nearby-item"]').count();
   expect(half < two, `0.5 mi (${half}) should show fewer cafes than 2 mi (${two})`);
   await page.reload();
@@ -162,15 +213,8 @@ await test("nearby: radius changes the result set and persists", async () => {
   await radio("1").click();
 });
 
-await test("nearby: list and markers stay in sync; Google cafes merged", async () => {
-  await page.waitForTimeout(300);
-  const items = await page.locator('[data-testid="nearby-item"]').count();
-  const markers = await page.locator("[data-marker-id]").count();
-  eq(markers, items, "one marker per listing");
-  expect((await page.locator('[data-testid="nearby-item"]', { hasText: "Corner Bean (Google)" }).count()) === 1, "Google result listed");
-});
-
 await test("nearby: selecting a marker highlights its listing and opens a preview", async () => {
+  await page.click('[data-testid="nearby-mode"]');
   await page.locator('[data-marker-id="demo_3"]').click();
   await page.locator('[data-testid="map-preview"]').waitFor();
   expect((await page.locator('[data-testid="map-preview"]').innerText()).includes("The Reading Room"), "preview shows cafe");
@@ -186,27 +230,58 @@ await test("nearby: hovering a listing highlights its marker; clicking opens the
   await page.waitForURL("**/cafe/demo_1");
 });
 
-await test("nearby: filters update both list and map", async () => {
+await test("nearby: an unrated Google cafe opens its own page and can be added", async () => {
   await page.goto(BASE + "/nearby");
   await page.locator('[data-testid="nearby-item"]').first().waitFor();
-  await page.selectOption('[data-testid="nearby-min-overall"]', "8");
-  await page.waitForTimeout(200);
-  const items = await page.locator('[data-testid="nearby-item"]').count();
-  eq(await page.locator("[data-marker-id]").count(), items, "markers match filtered list");
-  expect(items >= 1 && items < 7, `filtered count ${items}`);
-  await page.selectOption('[data-testid="nearby-min-overall"]', "");
-  await page.selectOption('[data-testid="nearby-source"]', "google");
-  await page.waitForTimeout(200);
-  eq(await page.locator('[data-testid="nearby-item"]').count(), 2, "Google-only filter");
-});
-
-await test("nearby: add an unrated Google cafe to the journal", async () => {
-  await page.locator('[data-marker-id="g:ChIJgoogleCafeOne000001"]').click();
-  await page.locator('[data-testid="map-preview"]').getByRole("button", { name: "Add & rate" }).click();
+  await page.click('[data-testid="nearby-mode"]');
+  await page.locator('[data-testid="nearby-item"][data-id="g:ChIJgoogleCafeOne000001"] [data-testid="nearby-open"]').click();
+  await page.waitForURL("**/place/ChIJgoogleCafeOne000001");
+  await page.getByText("(212) 555-0100").waitFor();
+  await page.click('[data-testid="place-add"]');
   await page.waitForURL("**/cafe/p_ChIJgoogleCafeOne000001/rate");
   await page.goto(BASE + "/cafe/p_ChIJgoogleCafeOne000001");
   await page.getByText("(212) 555-0100").waitFor();
   await page.getByText("Kept separate from").waitFor();
+});
+
+await test("classification: marking a Google cafe 'not a cafe' hides it from Nearby", async () => {
+  await page.goto(BASE + "/place/ChIJgoogleCafeTwo000002");
+  await page.locator('[data-testid="place-not-cafe"]').click();
+  await page.waitForURL("**/nearby");
+  await page.locator('[data-testid="nearby-item"]').first().waitFor();
+  await page.click('[data-testid="nearby-mode"]');
+  eq(await page.locator('[data-testid="nearby-item"]', { hasText: "Hudson Cup" }).count(), 0, "hidden from Nearby");
+});
+
+await test("classification: excluding a journal cafe removes it from Rankings and Discover; undo restores it", async () => {
+  await page.goto(BASE + "/cafe/demo_8");
+  const name = (await page.locator('[data-testid="cafe-name"]').innerText()).trim();
+  await page.click('[data-testid="toggle-not-cafe"]');
+  await page.locator('[data-testid="not-cafe-banner"]').waitFor();
+  await page.goto(BASE + "/discover");
+  await page.locator('[data-testid="cafe-card"]').first().waitFor();
+  eq(await page.locator('[data-testid="cafe-card"]', { hasText: name }).count(), 0, "not in Discover");
+  await page.locator('[data-testid="excluded-note"]').waitFor();
+  await page.goto(BASE + "/");
+  await page.locator('[data-testid="leaderboard-row"]').first().waitFor();
+  expect(!(await page.locator("main").innerText()).includes(name), "not in Rankings");
+  await page.goto(BASE + "/cafe/demo_8");
+  await page.click('[data-testid="count-as-cafe"]');
+  await page.locator('[data-testid="cafe-classification"]').waitFor();
+  await page.goto(BASE + "/discover");
+  await page.locator('[data-testid="cafe-card"]', { hasText: name }).waitFor();
+});
+
+await test("discover: one search box searches the journal and Google", async () => {
+  await page.goto(BASE + "/discover");
+  await page.locator('[data-testid="cafe-card"]').first().waitFor();
+  eq(await page.locator('main input[type="search"], main [data-testid="google-search-input"]').count(), 1, "a single search box");
+  await page.fill('[data-testid="discover-search"]', "corner bean");
+  await page.press('[data-testid="discover-search"]', "Enter");
+  await page.locator('[data-testid="discover-google"] [data-testid="google-result"]').first().waitFor();
+  eq(await page.locator('[data-testid="google-result"]', { hasText: "Wawa" }).count(), 0, "Wawa not presented as a cafe");
+  await page.click('[data-testid="google-others-toggle"]');
+  await page.locator('[data-testid="google-other"]', { hasText: "Wawa" }).waitFor();
 });
 
 await test("discover: search and filters", async () => {
@@ -302,10 +377,16 @@ await test("mobile: nearby map/list toggle", async () => {
   await mp.goto(BASE + "/nearby");
   await mp.locator('[data-testid="nearby-item"]').first().waitFor();
   expect(!(await mp.locator('[data-testid="schematic-map"]').isVisible()), "map hidden in list view");
-  await mp.getByRole("tab", { name: "Map" }).click();
+  // Picks are random: "Show on map" on whichever cafe is listed first.
+  const first = mp.locator('[data-testid="nearby-item"]').first();
+  const id = await first.getAttribute("data-id");
+  await first.locator('[data-testid="nearby-locate"]').click();
   expect(await mp.locator('[data-testid="schematic-map"]').isVisible(), "map visible");
-  await mp.locator('[data-marker-id="demo_3"]').click();
   await mp.locator('[data-testid="map-preview"]').waitFor();
+  eq(await mp.locator(`[data-marker-id="${id}"]`).getAttribute("aria-pressed"), "true", "its marker is selected");
+  await mp.getByRole("tab", { name: "List" }).click();
+  await mp.getByRole("tab", { name: "Map" }).click();
+  expect(await mp.locator('[data-testid="schematic-map"]').isVisible(), "map/list toggle");
   if (SHOTS) await mp.screenshot({ path: `${SHOTS}/06-mobile-map.png` });
   const overflow = await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   expect(!overflow, "no horizontal scroll");

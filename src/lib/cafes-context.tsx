@@ -6,18 +6,26 @@ import type { CafePatch } from "./data/store";
 import { newCafe } from "./cafeFactory";
 import { buildLeaderboard, scoreAll, type Leaderboard, type ScoredCafe } from "./ranking";
 import { placeDetails } from "./api";
-import type { Cafe, PlaceResult } from "./types";
+import { classifyCafe, type Verdict } from "./classify";
+import type { Cafe, ClassOverride, PlaceResult } from "./types";
 
 interface CafesValue {
   mode: "firestore" | "local";
+  /** Journal cafes that qualify as cafes. Every listing (Rankings, Discover,
+   *  Nearby, Saved) reads from these, so classification is applied once. */
   cafes: Cafe[];
   scored: ScoredCafe[];
+  /** Journal records that don't qualify (automatically or by hand). Still
+   *  reachable by id so a classification can be reviewed and corrected. */
+  excluded: { cafe: Cafe; verdict: Verdict }[];
+  verdictOf: (cafe: Cafe) => Verdict;
   leaderboard: Leaderboard;
   loading: boolean;
   error: string | null;
   byId: (id: string) => ScoredCafe | undefined;
   byPlaceId: (placeId: string) => Cafe | undefined;
-  addFromPlace: (p: PlaceResult, opts?: { saved?: boolean }) => Promise<Cafe>;
+  addFromPlace: (p: PlaceResult, opts?: { saved?: boolean; classOverride?: ClassOverride }) => Promise<Cafe>;
+  setClassOverride: (id: string, v: ClassOverride) => Promise<void>;
   addManual: (fields: Pick<Cafe, "name" | "address" | "neighborhood" | "city">) => Promise<Cafe>;
   update: (id: string, patch: CafePatch) => Promise<void>;
   setSaved: (id: string, saved: boolean) => Promise<void>;
@@ -52,9 +60,17 @@ export function CafesProvider({ children }: { children: ReactNode }) {
   );
 
   const list = useMemo(() => cafes ?? [], [cafes]);
-  const scored = useMemo(() => scoreAll(list), [list]);
+  const verdicts = useMemo(() => new Map(list.map((c) => [c.id, classifyCafe(c)])), [list]);
+  const qualifying = useMemo(() => list.filter((c) => verdicts.get(c.id)!.isCafe), [list, verdicts]);
+  const excluded = useMemo(
+    () => list.filter((c) => !verdicts.get(c.id)!.isCafe).map((cafe) => ({ cafe, verdict: verdicts.get(cafe.id)! })),
+    [list, verdicts],
+  );
+  const allScored = useMemo(() => scoreAll(list), [list]);
+  const scored = useMemo(() => allScored.filter((s) => verdicts.get(s.cafe.id)!.isCafe), [allScored, verdicts]);
   const leaderboard = useMemo(() => buildLeaderboard(scored, "overall"), [scored]);
-  const index = useMemo(() => new Map(scored.map((s) => [s.cafe.id, s])), [scored]);
+  const index = useMemo(() => new Map(allScored.map((s) => [s.cafe.id, s])), [allScored]);
+  const verdictOf = useCallback((c: Cafe) => verdicts.get(c.id) ?? classifyCafe(c), [verdicts]);
 
   const byId = useCallback((id: string) => index.get(id), [index]);
   const byPlaceId = useCallback((pid: string) => list.find((c) => c.placeId === pid), [list]);
@@ -82,10 +98,13 @@ export function CafesProvider({ children }: { children: ReactNode }) {
   );
 
   const addFromPlace = useCallback(
-    async (p: PlaceResult, opts: { saved?: boolean } = {}) => {
+    async (p: PlaceResult, opts: { saved?: boolean; classOverride?: ClassOverride } = {}) => {
       const existing = list.find((c) => c.placeId === p.placeId);
       if (existing) {
-        if (opts.saved && !existing.saved) await store.updateCafe(existing.id, { saved: true, savedAt: Date.now() });
+        const patch: CafePatch = {};
+        if (opts.saved && !existing.saved) Object.assign(patch, { saved: true, savedAt: Date.now() });
+        if (opts.classOverride !== undefined && existing.classOverride !== opts.classOverride) patch.classOverride = opts.classOverride;
+        if (Object.keys(patch).length) await store.updateCafe(existing.id, patch);
         return existing;
       }
       const cafe = newCafe({
@@ -102,6 +121,7 @@ export function CafesProvider({ children }: { children: ReactNode }) {
         priceLevel: p.priceLevel,
         saved: !!opts.saved,
         savedAt: opts.saved ? Date.now() : null,
+        classOverride: opts.classOverride ?? null,
         google: {
           rating: p.rating,
           userRatingCount: p.userRatingCount,
@@ -112,6 +132,7 @@ export function CafesProvider({ children }: { children: ReactNode }) {
           businessStatus: p.businessStatus,
           editorialSummary: "",
           types: p.types,
+          ...(p.primaryType ? { primaryType: p.primaryType } : {}),
           photos: p.photo ? [p.photo] : [],
           // 0 marks "summary only" so full details are fetched on first view.
           fetchedAt: 0,
@@ -138,12 +159,15 @@ export function CafesProvider({ children }: { children: ReactNode }) {
     (id: string, saved: boolean) => store.updateCafe(id, { saved, savedAt: saved ? Date.now() : null }),
     [store],
   );
+  const setClassOverride = useCallback((id: string, v: ClassOverride) => store.updateCafe(id, { classOverride: v }), [store]);
   const remove = useCallback((id: string) => store.deleteCafe(id), [store]);
 
   const value: CafesValue = {
     mode: store.mode,
-    cafes: list,
+    cafes: qualifying,
     scored,
+    excluded,
+    verdictOf,
     leaderboard,
     loading: cafes === null,
     error,
@@ -151,6 +175,7 @@ export function CafesProvider({ children }: { children: ReactNode }) {
     byPlaceId,
     addFromPlace,
     addManual,
+    setClassOverride,
     update,
     setSaved,
     remove,

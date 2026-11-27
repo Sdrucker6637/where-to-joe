@@ -19,7 +19,7 @@ import { PRIMARY_CATEGORIES, WORK_SUBCATEGORIES } from "@/lib/types";
 import { useDocTitle } from "@/lib/useDocTitle";
 
 export default function CafePage({ params }: { params: { id: string } }) {
-  const { byId, leaderboard, loading, refreshGoogle, remove } = useCafes();
+  const { byId, leaderboard, loading, refreshGoogle, remove, verdictOf, setClassOverride } = useCafes();
   const { location } = useLocation();
   const router = useRouter();
   const s = byId(params.id);
@@ -46,6 +46,7 @@ export default function CafePage({ params }: { params: { id: string } }) {
   const g = c.google;
   const photos = g?.photos || [];
   const photo = photos[photoIdx];
+  const verdict = verdictOf(c);
 
   async function del() {
     if (!confirm(`Remove ${c.name} from the journal? Ratings, visits and photos will be deleted for everyone.`)) return;
@@ -55,6 +56,16 @@ export default function CafePage({ params }: { params: { id: string } }) {
 
   return (
     <article>
+      {!verdict.isCafe && (
+        <div className="border-b-2 border-espresso bg-clay-wash/70" role="status" data-testid="not-cafe-banner">
+          <p className="mx-auto max-w-page px-4 py-2.5 text-[13.5px] text-espresso sm:px-6">
+            <b className="font-bold">Not counted as a cafe</b> — {verdict.reason.charAt(0).toLowerCase() + verdict.reason.slice(1)}. It&apos;s left out of Rankings, Discover, Nearby and Saved.{" "}
+            <button className="font-semibold text-terracotta-ink underline underline-offset-2" onClick={() => setClassOverride(c.id, verdict.source === "override" ? null : "cafe")} data-testid="count-as-cafe">
+              {verdict.source === "override" ? "Undo" : "It is a cafe — include it"}
+            </button>
+          </p>
+        </div>
+      )}
       {/* ---------- Spread header ---------- */}
       <header className="border-b-2 border-espresso bg-crema">
         <div className="mx-auto max-w-page px-4 sm:px-6">
@@ -125,6 +136,14 @@ export default function CafePage({ params }: { params: { id: string } }) {
                 <CompareToggle cafe={c} variant="full" />
                 {g?.mapsUri && <a href={g.mapsUri} target="_blank" rel="noreferrer" className="btn-ghost btn-sm">Google Maps <Icon name="external" size={13} /></a>}
               </div>
+              {verdict.isCafe && (
+                <p className="mt-4 text-[12.5px] text-muted" data-testid="cafe-classification">
+                  {verdict.reason}.{" "}
+                  <button className="font-semibold text-terracotta-ink underline underline-offset-2" onClick={() => setClassOverride(c.id, verdict.source === "override" ? null : "not_cafe")} data-testid="toggle-not-cafe">
+                    {verdict.source === "override" ? "Use automatic classification" : "Not a cafe? Exclude it"}
+                  </button>
+                </p>
+              )}
             </div>
           </div>
         </div>

@@ -38,7 +38,12 @@ service cloud.firestore {
         && validWork(d.workability)
         && (d.tags is list)
         && d.tags.size() <= 12
-        && validPrice(d.priceLevel);
+        && validPrice(d.priceLevel)
+        && validOverride(d.get('classOverride', null));
+    }
+
+    function validOverride(v) {
+      return (v == null) || (v in ['cafe', 'not_cafe']);
     }
 
     function validVisit(d) {

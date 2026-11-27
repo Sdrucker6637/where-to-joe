@@ -1,4 +1,5 @@
 import type { GoogleInfo, PlacePhotoRef, PlaceResult } from "../types";
+import { classifyPlace, NEARBY_EXCLUDED_PRIMARY_TYPES } from "../classify";
 import { cached } from "./cache";
 
 const BASE = "https://places.googleapis.com/v1";
@@ -28,8 +29,6 @@ const PRICE: Record<string, number> = {
   PRICE_LEVEL_VERY_EXPENSIVE: 4,
 };
 
-export const CAFE_TYPES = ["cafe", "coffee_shop", "tea_house", "bakery", "cafeteria", "dessert_shop", "breakfast_restaurant", "brunch_restaurant"];
-
 interface RawComponent {
   longText?: string;
   shortText?: string;
@@ -52,6 +51,7 @@ interface RawPlace {
   rating?: number;
   userRatingCount?: number;
   types?: string[];
+  primaryType?: string;
   googleMapsUri?: string;
   photos?: RawPhoto[];
   businessStatus?: string;
@@ -93,6 +93,7 @@ export function shapePlace(p: RawPlace): PlaceResult {
     rating: typeof p.rating === "number" ? p.rating : null,
     userRatingCount: typeof p.userRatingCount === "number" ? p.userRatingCount : null,
     types: p.types || [],
+    primaryType: p.primaryType || undefined,
     mapsUri: p.googleMapsUri || (p.id ? `https://www.google.com/maps/place/?q=place_id:${p.id}` : ""),
     photo: shapePhoto(p.photos?.[0]),
     businessStatus: p.businessStatus || "",
@@ -109,6 +110,7 @@ const LIST_FIELDS = [
   "rating",
   "userRatingCount",
   "types",
+  "primaryType",
   "googleMapsUri",
   "photos",
   "businessStatus",
@@ -147,8 +149,8 @@ export async function searchText(opts: {
   const q = opts.query.trim().replace(/\s+/g, " ");
   if (!q) throw new PlacesError("Missing search text.", 400, "bad_request");
   const radius = Math.min(Math.max(opts.radiusMeters, 100), 50000);
-  const key = `text|${opts.kind}|${q.toLowerCase()}|${round(opts.lat, 2)},${round(opts.lng, 2)}|${Math.round(radius / 500)}`;
-  return cached(key, DAY, async () => {
+  const key = `text2|${opts.kind}|${q.toLowerCase()}|${round(opts.lat, 2)},${round(opts.lng, 2)}|${Math.round(radius / 500)}`;
+  const results = await cached(key, DAY, async () => {
     const fields = opts.kind === "any" ? ["id", "displayName", "formattedAddress", "location", "addressComponents", "types"] : LIST_FIELDS;
     const raw = await googlePost(
       "places:searchText",
@@ -159,34 +161,54 @@ export async function searchText(opts: {
       },
       fields,
     );
-    let list = raw.filter((p) => !/^CLOSED_PERMANENTLY/.test(p.businessStatus || "")).map(shapePlace);
-    if (opts.kind === "cafe") {
-      // Prefer real cafes, but never hide an explicitly named business that
-      // Google happens to type differently: cafe-typed results first.
-      const isCafe = (p: PlaceResult) => p.types.some((t) => CAFE_TYPES.includes(t));
-      list = [...list.filter(isCafe), ...list.filter((p) => !isCafe(p))];
-    }
+    const list = raw.filter((p) => !/^CLOSED_PERMANENTLY/.test(p.businessStatus || "")).map(shapePlace);
     return list;
   });
+  if (opts.kind !== "cafe") return results;
+  // Classified at read time (not cached) so rule changes apply immediately.
+  // Non-cafes are kept but flagged, last: someone searching for a cafe by
+  // name that Google mis-types can still correct the classification.
+  const flagged = results.map((p) => {
+    const v = classifyPlace(p);
+    return { ...p, isCafe: v.isCafe, classReason: v.reason };
+  });
+  return [...flagged.filter((p) => p.isCafe), ...flagged.filter((p) => !p.isCafe)];
 }
 
-/** Cafes within a circle around the starting location. */
+/** Cafes within a circle around the starting location.
+ *
+ *  Google returns at most 20 places per request, so two rankings (nearest
+ *  and most popular) are merged to give random discovery a deeper pool.
+ *  Fuel, convenience, grocery and fast-food businesses are excluded in the
+ *  query itself, then every result is run through the shared cafe
+ *  classifier — only qualifying cafes are returned. */
 export async function searchNearby(opts: { lat: number; lng: number; radiusMeters: number }): Promise<PlaceResult[]> {
   const radius = Math.min(Math.max(opts.radiusMeters, 100), 50000);
-  const key = `nearby|${round(opts.lat)},${round(opts.lng)}|${Math.round(radius)}`;
-  return cached(key, DAY, async () => {
-    const raw = await googlePost(
-      "places:searchNearby",
-      {
-        includedTypes: ["cafe", "coffee_shop"],
-        maxResultCount: 20,
-        rankPreference: radius <= 1700 ? "DISTANCE" : "POPULARITY",
-        locationRestriction: { circle: { center: { latitude: opts.lat, longitude: opts.lng }, radius } },
-      },
-      LIST_FIELDS,
-    );
-    return raw.filter((p) => p.businessStatus !== "CLOSED_PERMANENTLY").map(shapePlace);
+  const key = `nearby2|${round(opts.lat)},${round(opts.lng)}|${Math.round(radius)}`;
+  const all = await cached(key, DAY, async () => {
+    const query = (rankPreference: "DISTANCE" | "POPULARITY") =>
+      googlePost(
+        "places:searchNearby",
+        {
+          includedTypes: ["cafe", "coffee_shop", "bakery"],
+          excludedPrimaryTypes: NEARBY_EXCLUDED_PRIMARY_TYPES,
+          maxResultCount: 20,
+          rankPreference,
+          locationRestriction: { circle: { center: { latitude: opts.lat, longitude: opts.lng }, radius } },
+        },
+        LIST_FIELDS,
+      );
+    const [near, popular] = await Promise.all([query("DISTANCE"), query("POPULARITY")]);
+    const seen = new Set<string>();
+    const merged: PlaceResult[] = [];
+    for (const p of [...near, ...popular]) {
+      if (!p.id || seen.has(p.id) || p.businessStatus === "CLOSED_PERMANENTLY") continue;
+      seen.add(p.id);
+      merged.push(shapePlace(p));
+    }
+    return merged;
   });
+  return all.filter((p) => classifyPlace(p).isCafe);
 }
 
 export interface PlaceDetails extends PlaceResult {
@@ -195,7 +217,7 @@ export interface PlaceDetails extends PlaceResult {
 
 export async function placeDetails(placeId: string): Promise<PlaceDetails> {
   if (!/^[A-Za-z0-9_-]{10,300}$/.test(placeId)) throw new PlacesError("Invalid place id.", 400, "bad_request");
-  return cached(`details|${placeId}`, 3 * DAY, async () => {
+  return cached(`details2|${placeId}`, 3 * DAY, async () => {
     const fields = [
       ...LIST_FIELDS,
       "websiteUri",
@@ -226,6 +248,7 @@ export async function placeDetails(placeId: string): Promise<PlaceDetails> {
         businessStatus: shaped.businessStatus,
         editorialSummary: p.editorialSummary?.text || "",
         types: shaped.types,
+        primaryType: shaped.primaryType,
         photos: (p.photos || []).slice(0, 6).map(shapePhoto).filter((x): x is PlacePhotoRef => !!x),
         fetchedAt: Date.now(),
       },
