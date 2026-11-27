@@ -1,31 +1,59 @@
 rules_version = '2';
 
-// Where to Joe? — Firestore security rules.
-// Deploy: firebase deploy --only firestore:rules
-//
-// Like the bar app, this is a shared, no-login journal: anyone with the site
-// can read and write. These rules don't add auth; they scope access to
-// exactly this app's collections and validate shape and size so a single
-// bad write can't corrupt data or balloon storage.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function isScore(v) {
-      return v == null || (v is number && v >= 0 && v <= 10);
+      return (v == null) || ((v is number) && v >= 0 && v <= 10);
     }
+
     function validWork(w) {
-      return w is map
-        && isScore(w.seating.score) && isScore(w.outlets.score) && isScore(w.wifi.score)
-        && isScore(w.noise.score) && isScore(w.tableSpace.score) && isScore(w.timeFriendliness.score);
+      return (w is map)
+        && isScore(w.seating.score)
+        && isScore(w.outlets.score)
+        && isScore(w.wifi.score)
+        && isScore(w.noise.score)
+        && isScore(w.tableSpace.score)
+        && isScore(w.timeFriendliness.score);
     }
+
+    function validRatings(r) {
+      return (r is map)
+        && isScore(r.coffee)
+        && isScore(r.food)
+        && isScore(r.atmosphere)
+        && isScore(r['service'])
+        && isScore(r.value);
+    }
+
+    function validPrice(p) {
+      return (p == null) || ((p is int) && p >= 0 && p <= 4);
+    }
+
     function validCafe(d) {
-      return d.name is string && d.name.size() > 0 && d.name.size() <= 120
-        && d.ratings is map
-        && isScore(d.ratings.coffee) && isScore(d.ratings.food) && isScore(d.ratings.atmosphere)
-        && isScore(d.ratings.service) && isScore(d.ratings.value)
+      return (d.name is string)
+        && d.name.size() > 0
+        && d.name.size() <= 120
+        && validRatings(d.ratings)
         && validWork(d.workability)
-        && d.tags is list && d.tags.size() <= 12
-        && (d.priceLevel == null || (d.priceLevel is int && d.priceLevel >= 0 && d.priceLevel <= 4));
+        && (d.tags is list)
+        && d.tags.size() <= 12
+        && validPrice(d.priceLevel);
+    }
+
+    function validVisit(d) {
+      return (d.cafeId is string)
+        && (d.date is string)
+        && d.notes.size() <= 4000
+        && d.observations.size() <= 4000
+        && d.reasonsToReturn.size() <= 2000;
+    }
+
+    function validPhoto(d) {
+      return (d.cafeId is string)
+        && (d.dataUrl is string)
+        && d.dataUrl.matches('^data:image/jpeg;base64,.*')
+        && d.dataUrl.size() <= 950000;
     }
 
     match /wtj_cafes/{cafeId} {
@@ -36,29 +64,20 @@ service cloud.firestore {
 
     match /wtj_visits/{visitId} {
       allow read: if true;
-      allow create, update: if request.resource.data.cafeId is string
-        && request.resource.data.date is string
-        && request.resource.data.notes.size() <= 4000
-        && request.resource.data.observations.size() <= 4000
-        && request.resource.data.reasonsToReturn.size() <= 2000;
+      allow create, update: if validVisit(request.resource.data);
       allow delete: if true;
     }
 
     match /wtj_photos/{photoId} {
       allow read: if true;
-      // Client-compressed JPEG data URLs, capped well under the 1 MiB doc limit.
-      allow create: if request.resource.data.cafeId is string
-        && request.resource.data.dataUrl is string
-        && request.resource.data.dataUrl.matches('^data:image/jpeg;base64,.*')
-        && request.resource.data.dataUrl.size() <= 950000;
+      allow create: if validPhoto(request.resource.data);
       allow update: if false;
       allow delete: if true;
     }
 
-    // Server-side Google Places response cache (written via REST, no auth).
     match /wtj_placesCache/{docId} {
       allow read: if true;
-      allow write: if request.resource.data.json is string
+      allow write: if (request.resource.data.json is string)
         && request.resource.data.json.size() <= 200000;
     }
 

@@ -129,6 +129,7 @@ npm run typecheck
 npm test               # unit tests (vitest)
 npm run build && npx next start -p 3100 &
 BASE_URL=http://localhost:3100 npm run test:e2e   # Playwright interaction tests
+npm run test:rules     # Firestore security rules in the emulator (needs Java + firebase-tools)
 ```
 
 ## Deployment (Vercel)
