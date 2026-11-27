@@ -21,20 +21,20 @@ export default function SchematicMap({ center, radiusMeters, points, selectedId,
   const gridMiles = radiusMeters / METERS_PER_MILE;
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#f1f0e8]" onClick={() => onSelect(null)} role="region" aria-label="Schematic map of nearby cafes" data-testid="schematic-map">
+    <div className="relative h-full w-full overflow-hidden bg-[#f6ecdb]" onClick={() => onSelect(null)} role="region" aria-label="Schematic map of nearby cafes" data-testid="schematic-map">
       <div className="absolute inset-0 flex items-center justify-center">
         <div className="relative aspect-square h-full max-h-full max-w-full" style={{ width: "min(100%, 100vh)" }}>
           <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" aria-hidden="true">
             <defs>
               <pattern id="grid" width="5" height="5" patternUnits="userSpaceOnUse">
-                <path d="M5 0H0V5" fill="none" stroke="#e2e1d6" strokeWidth="0.25" />
+                <path d="M5 0H0V5" fill="none" stroke="#ead9bd" strokeWidth="0.25" />
               </pattern>
             </defs>
             <rect width="100" height="100" fill="url(#grid)" />
-            <circle cx="50" cy="50" r={rings[1]} fill="rgb(130 151 125 / 0.07)" stroke="#4F624A" strokeOpacity="0.5" strokeWidth="0.3" />
-            <circle cx="50" cy="50" r={rings[0]} fill="none" stroke="#4F624A" strokeOpacity="0.25" strokeWidth="0.2" strokeDasharray="1 1" />
-            <text x="50" y={50 - rings[1] - 1.2} textAnchor="middle" fontSize="2.2" fill="#686c62">{gridMiles} mi</text>
-            <circle cx="50" cy="50" r="1.3" fill="#292D28" stroke="#F7F6F0" strokeWidth="0.6" />
+            <circle cx="50" cy="50" r={rings[1]} fill="rgb(222 164 58 / 0.1)" stroke="#BE4F27" strokeOpacity="0.75" strokeWidth="0.45" />
+            <circle cx="50" cy="50" r={rings[0]} fill="none" stroke="#BE4F27" strokeOpacity="0.35" strokeWidth="0.25" strokeDasharray="1 1" />
+            <text x="50" y={50 - rings[1] - 1.2} textAnchor="middle" fontSize="2.4" fontWeight="700" fill="#a03d1a">{gridMiles} mi</text>
+            <circle cx="50" cy="50" r="1.3" fill="#2A1A12" stroke="#FBF4E8" strokeWidth="0.6" />
           </svg>
           {points.map((p) => {
             const { x, y } = pos(p.lat, p.lng);
@@ -59,7 +59,7 @@ export default function SchematicMap({ center, radiusMeters, points, selectedId,
           })}
         </div>
       </div>
-      <p className="pointer-events-none absolute left-3 top-3 max-w-[18rem] bg-ivory/90 px-2.5 py-1.5 text-[11.5px] leading-snug text-roast">
+      <p className="pointer-events-none absolute left-3 top-3 max-w-[18rem] border border-espresso/20 bg-paper/95 px-2.5 py-1.5 text-[11.5px] leading-snug text-roast">
         {notice}
       </p>
     </div>

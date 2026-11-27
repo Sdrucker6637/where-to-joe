@@ -6,8 +6,8 @@ export const CATEGORY_META: Record<
 > = {
   coffee: { label: "Coffee", short: "Coffee", blurb: "Quality, craft and consistency of the cup." },
   food: { label: "Food", short: "Food", blurb: "Pastries, plates and anything worth ordering with it." },
-  atmosphere: { label: "Atmosphere", short: "Atmos.", blurb: "Light, design, music and how the room feels." },
-  service: { label: "Service", short: "Service", blurb: "Warmth, speed and knowledge behind the counter." },
+  atmosphere: { label: "Atmosphere", short: "Atmos", blurb: "Light, design, music and how the room feels." },
+  service: { label: "Service", short: "Serv", blurb: "Warmth, speed and knowledge behind the counter." },
   value: { label: "Value", short: "Value", blurb: "What you get for what you pay." },
   workability: { label: "Workability", short: "Work", blurb: "How well the cafe works as a place to get things done." },
 };
@@ -46,6 +46,21 @@ export const WORK_META: Record<
     hint: "How comfortable it is to stay for hours.",
     placeholder: "e.g. no laptop limits, staff happy to let you linger",
   },
+};
+
+/** Signature color per category (CSS custom property name, see globals.css). */
+export const CATEGORY_COLOR: Record<PrimaryCategory, string> = {
+  coffee: "--cat-coffee",
+  food: "--cat-food",
+  atmosphere: "--cat-atmosphere",
+  service: "--cat-service",
+  value: "--cat-value",
+  workability: "--cat-workability",
+};
+export const catColor = (k: PrimaryCategory, alpha = 1) => `rgb(var(${CATEGORY_COLOR[k]}) / ${alpha})`;
+/** Light categories (ochre, sage, caramel) need dark text on fills. */
+export const CATEGORY_ON_DARK_TEXT: Record<PrimaryCategory, boolean> = {
+  coffee: true, food: false, atmosphere: true, service: false, value: false, workability: true,
 };
 
 export const PRICE_LABELS = ["Free", "$", "$$", "$$$", "$$$$"];

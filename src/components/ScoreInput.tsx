@@ -6,7 +6,7 @@ import type { Score } from "@/lib/types";
 
 /** 0–10 score entry: slider for feel, number box for precision, and an
  *  explicit "Not rated" state that is distinct from zero. */
-export default function ScoreInput({ label, hint, value, onChange, testId }: { label: string; hint?: string; value: Score; onChange: (v: Score) => void; testId?: string }) {
+export default function ScoreInput({ label, hint, value, onChange, testId, color = "rgb(var(--terracotta))" }: { label: string; hint?: string; value: Score; onChange: (v: Score) => void; testId?: string; color?: string }) {
   const id = useId();
   const [text, setText] = useState(isRated(value) ? String(value) : "");
   useEffect(() => {
@@ -14,9 +14,9 @@ export default function ScoreInput({ label, hint, value, onChange, testId }: { l
   }, [value]);
   const rated = isRated(value);
   return (
-    <div className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3" data-testid={testId}>
+    <div className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 border-l-4 py-3 pl-4" style={{ borderColor: color }} data-testid={testId}>
       <div>
-        <label htmlFor={`${id}-n`} className="text-[14.5px] font-medium">{label}</label>
+        <label htmlFor={`${id}-n`} className="font-serif text-[26px] leading-none">{label}</label>
         {hint && <p className="text-[12.5px] text-muted">{hint}</p>}
       </div>
       <div className="flex items-center gap-2">
@@ -27,7 +27,7 @@ export default function ScoreInput({ label, hint, value, onChange, testId }: { l
           min={0}
           max={10}
           step={0.1}
-          className="input num !w-[4.5rem] text-right"
+          className="input num !w-[5rem] !border-2 !border-espresso text-right !text-[18px] font-bold"
           value={text}
           placeholder="—"
           onChange={(e) => setText(e.target.value)}
@@ -58,10 +58,11 @@ export default function ScoreInput({ label, hint, value, onChange, testId }: { l
           step={0.5}
           value={rated ? value : 5}
           onChange={(e) => onChange(Number(e.target.value))}
-          className={`h-1.5 w-full cursor-pointer accent-[rgb(var(--sage-ink))] ${rated ? "" : "opacity-35"}`}
+          className={`range w-full cursor-pointer ${rated ? "" : "opacity-40"}`}
+          style={{ ["--fill" as string]: color, ["--pct" as string]: `${rated ? value * 10 : 0}%` }}
           aria-label={`${label} slider`}
         />
-        <span id={`${id}-s`} className={`num w-16 text-right text-[13px] ${rated ? "font-semibold" : "text-muted"}`}>
+        <span id={`${id}-s`} className={`num w-20 text-right text-[13px] ${rated ? "font-bold" : "text-muted"}`}>
           {rated ? `${fmtScore(value)} / 10` : "Not rated"}
         </span>
       </div>

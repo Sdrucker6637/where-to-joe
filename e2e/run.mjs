@@ -108,7 +108,7 @@ await test("ratings persist after refresh", async () => {
   await page.reload();
   await page.locator('[data-testid="overall-score"]').waitFor();
   eq((await page.locator('[data-testid="overall-score"]').innerText()).trim(), "7.3", "after reload");
-  expect((await page.locator('[data-testid="workability-score"]').innerText()).includes("incomplete"), "workability marked incomplete");
+  expect((await page.locator('[data-testid="workability-score"]').innerText()).toLowerCase().includes("incomplete"), "workability marked incomplete");
 });
 
 await test("clearing a score removes it (not zero)", async () => {

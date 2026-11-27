@@ -95,18 +95,18 @@ export default function GoogleMapCanvas({ center, radiusMeters, points, selected
       map: m,
       center,
       radius: radiusMeters,
-      strokeColor: "#4F624A",
-      strokeOpacity: 0.55,
-      strokeWeight: 1,
-      fillColor: "#82977D",
-      fillOpacity: 0.06,
+      strokeColor: "#BE4F27",
+      strokeOpacity: 0.7,
+      strokeWeight: 2,
+      fillColor: "#DEA43A",
+      fillOpacity: 0.08,
       clickable: false,
     });
     origin.current = new gg.maps.Marker({
       map: m,
       position: center,
       title: `Starting point: ${center.label}`,
-      icon: { path: gg.maps.SymbolPath.CIRCLE, scale: 6, fillColor: "#292D28", fillOpacity: 1, strokeColor: "#F7F6F0", strokeWeight: 3 },
+      icon: { path: gg.maps.SymbolPath.CIRCLE, scale: 6, fillColor: "#2A1A12", fillOpacity: 1, strokeColor: "#FBF4E8", strokeWeight: 3 },
       zIndex: 1000,
     });
     const b = circle.current.getBounds();

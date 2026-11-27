@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import PageHeader from "@/components/PageHeader";
 import GoogleCafeSearch from "@/components/GoogleCafeSearch";
 import { ErrorNote } from "@/components/States";
 import { useCafes } from "@/lib/cafes-context";
@@ -34,17 +35,20 @@ export default function AddCafePage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
-      <p className="label">New entry</p>
-      <h1 className="font-serif text-4xl sm:text-5xl">Add a cafe</h1>
-      <p className="mt-2 text-roast">Find it on Google Places to bring in its address, location, hours and photos. Your ratings stay entirely your own.</p>
-
-      <div className="mt-8">
+    <div>
+      <PageHeader
+        kicker="New entry"
+        tone="terracotta"
+        title={<>Add a <em className="text-ochre-wash">cafe</em></>}
+        intro="Find it on Google Places to bring in its address, location, hours and photos. Your ratings stay entirely your own."
+      />
+      <div className="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
+      <div className="mt-10">
         <GoogleCafeSearch />
       </div>
 
-      <details className="mt-12 border-t border-line pt-4">
-        <summary className="cursor-pointer font-serif text-xl">Can't find it? Add it by hand</summary>
+      <details className="mt-12 border-2 border-espresso bg-paper p-5">
+        <summary className="cursor-pointer font-serif text-[30px] leading-none">Can't find it? Add it by hand</summary>
         <p className="mt-2 text-sm text-muted">Manual entries won't appear on the map until they have coordinates (link them to Google later from the edit screen).</p>
         <form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-2">
           {(
@@ -66,6 +70,7 @@ export default function AddCafePage() {
           </div>
         </form>
       </details>
+      </div>
     </div>
   );
 }

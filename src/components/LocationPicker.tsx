@@ -10,7 +10,7 @@ import Icon from "./Icon";
 export function RadiusControl({ compact = false }: { compact?: boolean }) {
   const { radiusMi, setRadius } = useLocation();
   return (
-    <div role="radiogroup" aria-label="Search radius" className="inline-flex rounded border border-line bg-paper p-0.5">
+    <div role="radiogroup" aria-label="Search radius" className="inline-flex rounded-full border border-espresso/20 bg-paper p-0.5">
       {RADIUS_OPTIONS_MI.map((r) => (
         <button
           key={r}
@@ -18,7 +18,7 @@ export function RadiusControl({ compact = false }: { compact?: boolean }) {
           role="radio"
           aria-checked={radiusMi === r}
           onClick={() => setRadius(r)}
-          className={`num rounded-sm px-2.5 py-1 text-[13px] transition-colors ${
+          className={`num rounded-full px-2.5 py-1 text-[13px] font-semibold transition-colors ${
             radiusMi === r ? "bg-espresso text-ivory" : "text-roast hover:bg-stone"
           } ${compact ? "px-2" : ""}`}
         >
@@ -87,7 +87,7 @@ export function LocationPanel({ onDone }: { onDone?: () => void }) {
     <div className="space-y-5">
       <div>
         <p className="label mb-1">Starting from</p>
-        <p className="font-serif text-xl leading-tight" data-testid="current-location">{loc.location.label}</p>
+        <p className="font-serif text-[32px] leading-[0.95]" data-testid="current-location">{loc.location.label}</p>
         {loc.location.address && loc.location.address !== loc.location.label && (
           <p className="text-[13px] text-muted">{loc.location.address}</p>
         )}
@@ -159,7 +159,7 @@ export function LocationPanel({ onDone }: { onDone?: () => void }) {
                 <button
                   type="button"
                   onClick={() => { loc.setLocation(s); onDone?.(); }}
-                  className={`flex-1 truncate rounded px-2 py-1.5 text-left text-sm hover:bg-stone/60 ${active ? "bg-sage-wash font-medium" : ""}`}
+                  className={`flex-1 truncate rounded px-2 py-1.5 text-left text-sm hover:bg-stone/60 ${active ? "bg-espresso font-semibold text-cream hover:bg-espresso" : ""}`}
                   aria-current={active ? "true" : undefined}
                 >
                   {s.label}
@@ -222,10 +222,10 @@ export default function LocationPicker({ align = "right" }: { align?: "left" | "
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="flex min-w-0 max-w-[16rem] items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1.5 text-[13px] text-roast hover:border-roast"
+        className="flex min-w-0 max-w-[16rem] items-center gap-1.5 rounded-full border-2 border-espresso bg-paper px-3 py-1.5 text-[13px] text-roast hover:bg-crema"
         data-testid="location-chip"
       >
-        <Icon name="pin" className="shrink-0 text-sage-ink" />
+        <Icon name="pin" className="shrink-0 text-terracotta" />
         <span className="truncate">
           <span className="font-medium text-espresso">{location.label}</span>
           <span className="text-muted"> · {radiusMi} mi</span>
@@ -236,7 +236,7 @@ export default function LocationPicker({ align = "right" }: { align?: "left" | "
         <div
           role="dialog"
           aria-label="Choose starting location"
-          className={`fixed inset-x-3 top-16 z-50 max-h-[80vh] overflow-y-auto border border-line bg-ivory p-5 shadow-[0_8px_30px_rgb(41_45_40/0.12)] sm:absolute sm:inset-x-auto sm:top-full sm:mt-2 sm:w-[24rem] ${
+          className={`fixed inset-x-3 top-16 z-50 max-h-[80vh] overflow-y-auto border-2 border-espresso bg-cream p-5 shadow-[8px_8px_0_rgb(var(--ochre))] sm:absolute sm:inset-x-auto sm:top-full sm:mt-2 sm:w-[24rem] ${
             align === "right" ? "sm:right-0" : "sm:left-0"
           }`}
         >

@@ -4,10 +4,10 @@ import { RingMark } from "./Wordmark";
 
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center border border-dashed border-line px-6 py-12 text-center">
-      <RingMark size={40} className="mb-4 text-muted" />
-      <h3 className="font-serif text-xl">{title}</h3>
-      {children && <div className="mt-2 max-w-md text-sm text-roast">{children}</div>}
+    <div className="flex flex-col items-center bg-crema px-6 py-14 text-center">
+      <RingMark size={56} className="mb-4 text-espresso" />
+      <h3 className="font-serif text-4xl">{title}</h3>
+      {children && <div className="mt-2 max-w-md text-[15px] text-roast">{children}</div>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
@@ -33,7 +33,7 @@ export function LoadingRows({ rows = 5 }: { rows?: number }) {
 
 export function ErrorNote({ children }: { children: ReactNode }) {
   return (
-    <div role="alert" className="border-l-2 border-danger bg-clay-wash/60 px-4 py-3 text-sm text-danger">
+    <div role="alert" className="border-l-4 border-danger bg-terracotta-wash px-4 py-3 text-sm text-danger">
       {children}
     </div>
   );

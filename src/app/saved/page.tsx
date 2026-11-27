@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import CafeCard from "@/components/CafeCard";
+import PageHeader from "@/components/PageHeader";
 import { EmptyState, LoadingRows } from "@/components/States";
 import { useCafes } from "@/lib/cafes-context";
 import { isRated } from "@/lib/scoring";
@@ -34,13 +35,21 @@ export default function SavedPage() {
   const unrated = saved.filter((s) => s.score.ratedCount === 0).length;
 
   return (
-    <div className="mx-auto max-w-page px-4 sm:px-6">
-      <header className="border-b border-espresso/80 pb-6 pt-8 sm:pt-12">
-        <p className="label">Saved</p>
-        <h1 className="font-serif text-4xl sm:text-5xl">The wishlist</h1>
-        <p className="mt-2 text-roast">Cafes to try, and favorites to return to — shared with everyone using this journal.</p>
-      </header>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-3">
+    <div>
+      <PageHeader
+        kicker="Saved"
+        tone="forest"
+        title={<>The <em className="text-ochre">wishlist</em></>}
+        intro="Cafes to try, and favorites to return to — shared with everyone using this journal."
+        aside={
+          <dl className="flex gap-8 lg:justify-end">
+            <div><dt className="text-[12px] text-cream/70">Saved</dt><dd className="numeral text-[72px] text-cream" data-testid="saved-count-big">{saved.length}</dd></div>
+            <div><dt className="text-[12px] text-cream/70">Not yet visited</dt><dd className="numeral text-[72px] text-ochre">{unrated}</dd></div>
+          </dl>
+        }
+      />
+      <div className="mx-auto max-w-page px-4 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-espresso py-4">
         <p className="text-sm text-roast" data-testid="saved-count">
           <span className="num font-semibold text-espresso">{saved.length}</span> saved{unrated > 0 && <> · {unrated} not yet visited</>}
         </p>
@@ -62,6 +71,7 @@ export default function SavedPage() {
       ) : (
         <div data-testid="saved-list">{saved.map((s) => <CafeCard key={s.cafe.id} s={s} />)}</div>
       )}
+      </div>
     </div>
   );
 }

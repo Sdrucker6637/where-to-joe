@@ -56,9 +56,9 @@ export default function GoogleCafeSearch({ initialQuery = "", autoNavigate = tru
       <form onSubmit={run} className="flex gap-2" role="search">
         <label className="relative flex-1">
           <span className="sr-only">Search Google for a cafe</span>
-          <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-terracotta" />
           <input
-            className="input !pl-9"
+            className="input !rounded-full !border-2 !border-espresso !py-2.5 !pl-10"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Cafe name, plus a neighborhood or street if you like"
@@ -71,14 +71,14 @@ export default function GoogleCafeSearch({ initialQuery = "", autoNavigate = tru
       {err && <ErrorNote>{err}</ErrorNote>}
       {results && results.length === 0 && <p className="text-sm text-muted">Google found no matching places. Try a different spelling or add a neighborhood.</p>}
       {results && results.length > 0 && (
-        <ul className="divide-y divide-line border-y border-line" data-testid="google-results">
+        <ul className="divide-y-2 divide-espresso/10 border-y-2 border-espresso" data-testid="google-results">
           {results.map((p) => {
             const existing = byPlaceId(p.placeId);
             const d = distanceTo(location, p);
             return (
               <li key={p.placeId} className="flex flex-wrap items-center gap-3 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium">{p.name}</p>
+                  <p className="font-serif text-[26px] leading-none">{p.name}</p>
                   <p className="truncate text-[12.5px] text-muted">
                     {p.address}
                     {d !== null && ` · ${fmtDistance(d)}`}

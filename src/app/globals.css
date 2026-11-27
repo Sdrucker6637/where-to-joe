@@ -4,110 +4,144 @@
 
 /* ---------- Where to Joe? design tokens (RGB triplets) ---------- */
 :root {
-  --ivory: 247 246 240;     /* #F7F6F0 */
-  --paper: 252 251 247;     /* #FCFBF7 */
-  --stone: 233 233 225;     /* #E9E9E1 — lighter working tint of #D9D9CF */
-  --line: 217 217 207;      /* #D9D9CF */
-  --espresso: 41 45 40;     /* #292D28 */
-  --roast: 74 79 71;        /* #4A4F47 */
-  --muted: 104 108 98;      /* #686C62 — 5.0:1 on ivory */
-  --sage: 130 151 125;      /* #82977D */
-  --sage-ink: 79 98 74;     /* #4F624A — 6.2:1 on ivory */
-  --sage-wash: 229 234 225; /* #E5EAE1 */
-  --crema: 239 233 219;     /* #EFE9DB */
-  --clay: 150 98 58;        /* #96623A — provisional marks */
-  --clay-wash: 244 234 222;
-  --danger: 157 59 47;
+  /* surfaces */
+  --cream: 251 244 232;        /* #FBF4E8 page */
+  --ivory: 251 244 232;        /* legacy alias of cream */
+  --paper: 255 251 244;        /* #FFFBF4 raised */
+  --stone: 242 230 208;        /* #F2E6D0 soft tan well */
+  --tan: 235 217 188;          /* #EBD9BC */
+  --caramel: 212 162 106;      /* #D4A26A */
+  --crema: 245 228 201;        /* #F5E4C9 caramel wash */
+  --line: 226 208 180;         /* #E2D0B4 warm rule */
 
-  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
-  --font-sans: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  /* ink */
+  --espresso: 42 26 18;        /* #2A1A12 */
+  --roast: 90 62 48;           /* #5A3E30 */
+  --muted: 122 96 80;          /* #7A6050 — 4.9:1 on cream */
+
+  /* accents */
+  --terracotta: 190 79 39;     /* #BE4F27 fills (white text 4.7:1) */
+  --terracotta-ink: 160 61 26; /* #A03D1A text on cream (5.9:1) */
+  --terracotta-wash: 248 222 205;
+  --ochre: 222 164 58;         /* #DEA43A highlight */
+  --ochre-wash: 248 232 192;
+  --forest: 36 81 61;          /* #24513D */
+  --forest-wash: 222 233 220;
+  --sage: 124 154 106;         /* #7C9A6A */
+  --sage-ink: 36 81 61;        /* legacy → forest */
+  --sage-wash: 222 233 220;    /* legacy → forest wash */
+
+  /* semantics */
+  --clay: 138 96 14;           /* #8A600E provisional ink (5.2:1) */
+  --clay-wash: 248 232 192;
+  --danger: 166 45 32;
+
+  /* one signature color per rating category */
+  --cat-coffee: 107 52 32;      /* mahogany */
+  --cat-food: 204 145 34;       /* ochre */
+  --cat-atmosphere: 190 79 39;  /* terracotta */
+  --cat-service: 110 140 92;    /* sage */
+  --cat-value: 176 122 64;      /* caramel */
+  --cat-workability: 36 81 61;  /* forest */
+
+  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-sans: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
 
   color-scheme: light;
 }
 
 @layer base {
-  html {
-    -webkit-text-size-adjust: 100%;
-  }
+  html { -webkit-text-size-adjust: 100%; }
   body {
-    @apply bg-ivory text-espresso font-sans antialiased;
+    @apply bg-cream text-espresso font-sans antialiased;
     font-size: 15px;
     line-height: 1.5;
-    font-feature-settings: "kern", "liga";
+    font-variation-settings: "opsz" 14;
   }
   h1, h2, h3 {
-    @apply font-serif text-espresso;
-    font-optical-sizing: auto;
+    @apply font-serif font-normal text-espresso;
     letter-spacing: -0.01em;
   }
-  ::selection {
-    background: rgb(var(--sage) / 0.35);
-  }
+  ::selection { background: rgb(var(--ochre) / 0.45); }
   :focus-visible {
-    outline: 2px solid rgb(var(--sage-ink));
+    outline: 2px solid rgb(var(--terracotta-ink));
     outline-offset: 2px;
   }
-  button, [role="button"] {
-    cursor: pointer;
-  }
-  button:disabled {
-    cursor: not-allowed;
-  }
+  button, [role="button"] { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
 }
 
 @layer components {
   .label {
-    @apply font-sans text-[11px] font-semibold uppercase tracking-label text-muted;
+    @apply font-sans text-[11px] font-bold uppercase tracking-label text-muted;
   }
-  .num {
+  .kicker {
+    @apply font-sans text-[11.5px] font-bold uppercase tracking-label text-terracotta-ink;
+  }
+  .num { font-variant-numeric: tabular-nums lining-nums; }
+  /* Condensed, heavy numerals: ranks and scores read like a scoreboard. */
+  .numeral {
+    font-family: var(--font-sans);
     font-variant-numeric: tabular-nums lining-nums;
+    font-weight: 800;
+    font-variation-settings: "wdth" 75, "opsz" 96;
+    letter-spacing: -0.03em;
+    line-height: 0.85;
   }
-  .rule {
-    @apply border-t border-line;
-  }
+  .rule { @apply border-t border-line; }
+
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded border px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50;
   }
-  .btn-primary {
-    @apply btn border-espresso bg-espresso text-ivory hover:bg-roast;
-  }
-  .btn-secondary {
-    @apply btn border-line bg-paper text-espresso hover:border-roast;
-  }
-  .btn-ghost {
-    @apply btn border-transparent text-roast hover:bg-stone/60 hover:text-espresso;
-  }
-  .btn-sm {
-    @apply px-2.5 py-1.5 text-[13px];
-  }
+  .btn-primary { @apply btn border-terracotta bg-terracotta text-paper hover:border-terracotta-ink hover:bg-terracotta-ink; }
+  .btn-dark { @apply btn border-espresso bg-espresso text-cream hover:bg-roast; }
+  .btn-secondary { @apply btn border-espresso/25 bg-paper text-espresso hover:border-espresso; }
+  .btn-ghost { @apply btn border-transparent text-roast hover:bg-stone hover:text-espresso; }
+  .btn-sm { @apply px-3 py-1.5 text-[13px]; }
+
   .input {
-    @apply w-full rounded border border-line bg-paper px-3 py-2 text-sm text-espresso placeholder:text-muted/80 focus:border-sage-ink focus:outline-none focus:ring-1 focus:ring-sage-ink;
+    @apply w-full rounded border border-espresso/20 bg-paper px-3 py-2 text-sm text-espresso placeholder:text-muted/80 focus:border-terracotta focus:outline-none focus:ring-1 focus:ring-terracotta;
   }
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1 text-[13px] text-roast transition-colors hover:border-roast;
+    @apply inline-flex items-center gap-1.5 rounded-full border border-espresso/20 bg-paper px-3 py-1 text-[13px] font-medium text-roast transition-colors hover:border-espresso;
   }
-  .chip-on {
-    @apply border-sage-ink bg-sage-wash text-espresso;
-  }
-  .card {
-    @apply border border-line bg-paper;
-  }
-  .link {
-    @apply text-sage-ink underline decoration-sage/50 underline-offset-2 hover:decoration-sage-ink;
-  }
-  .skeleton {
-    @apply animate-pulse bg-stone;
-  }
+  .chip-on { @apply border-espresso bg-espresso text-cream hover:border-espresso; }
+  .card { @apply border border-line bg-paper; }
+  .link { @apply font-medium text-terracotta-ink underline decoration-terracotta/40 underline-offset-2 hover:decoration-terracotta-ink; }
+  .skeleton { @apply animate-pulse bg-stone; }
+
+  /* Section mastheads: an oversized serif title over a heavy rule. */
+  .section-title { @apply font-serif text-[44px] leading-[0.95] sm:text-display-sm; }
+  .heavy-rule { @apply border-t-[3px] border-espresso; }
 }
 
-/* Google Maps info-window chrome toned down to match the journal. */
+/* Range sliders: tan track, filled to the value in the category color (--fill, --pct). */
+input[type="range"].range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  background: linear-gradient(to right, var(--fill) 0 var(--pct), rgb(var(--tan)) var(--pct) 100%);
+  border-radius: 0;
+}
+input[type="range"].range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px; height: 20px; border-radius: 9999px;
+  background: rgb(var(--paper)); border: 3px solid var(--fill);
+  box-shadow: 1px 1px 0 rgb(var(--espresso));
+}
+input[type="range"].range::-moz-range-thumb {
+  width: 16px; height: 16px; border-radius: 9999px;
+  background: rgb(var(--paper)); border: 3px solid var(--fill);
+}
+
+/* Subtle paper grain for colored bands — inline SVG noise, no asset. */
+.grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
 .gm-style .gm-style-iw-c {
   border-radius: 4px !important;
   padding: 0 !important;
-  box-shadow: 0 2px 10px rgb(41 45 40 / 0.18) !important;
-}
-.gm-style .gm-style-iw-d {
-  overflow: auto !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

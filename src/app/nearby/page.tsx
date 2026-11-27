@@ -152,11 +152,11 @@ export default function NearbyPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Toolbar */}
-      <div className="border-b border-line bg-ivory px-4 py-3 sm:px-6">
+      <div className="border-b-2 border-espresso bg-crema px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="hidden font-serif text-2xl sm:block">Nearby</h1>
+          <h1 className="hidden font-serif text-[40px] leading-none sm:block">Near<em className="text-terracotta">by</em></h1>
           <div className="hidden items-center gap-2 text-[13px] text-roast md:flex">
-            from <span className="font-medium text-espresso" data-testid="nearby-origin">{location.label}</span>
+            from <span className="font-bold text-espresso" data-testid="nearby-origin">{location.label}</span>
           </div>
           <RadiusControl compact />
           <button type="button" className="btn-secondary btn-sm ml-auto md:hidden" aria-expanded={showFilters} onClick={() => setShowFilters((v) => !v)}>
@@ -164,23 +164,23 @@ export default function NearbyPage() {
           </button>
           <div className={`w-full flex-wrap items-center gap-2 md:ml-auto md:flex md:w-auto ${showFilters ? "flex" : "hidden"}`}>
             <label className="sr-only" htmlFor="nb-source">Show</label>
-            <select id="nb-source" className="input !w-auto !py-1.5 text-[13px]" value={source} onChange={(e) => setSource(e.target.value as Source)} data-testid="nearby-source">
+            <select id="nb-source" className="input !w-auto !rounded-full !border-2 !border-espresso/30 !py-1.5 text-[13px] font-semibold" value={source} onChange={(e) => setSource(e.target.value as Source)} data-testid="nearby-source">
               <option value="all">All cafes</option>
               <option value="journal">In the journal</option>
               <option value="google">Unrated (Google)</option>
             </select>
             <label className="sr-only" htmlFor="nb-min">Minimum overall</label>
-            <select id="nb-min" className="input !w-auto !py-1.5 text-[13px]" value={minOverall ?? ""} onChange={(e) => setMinOverall(e.target.value ? Number(e.target.value) : null)} data-testid="nearby-min-overall">
+            <select id="nb-min" className="input !w-auto !rounded-full !border-2 !border-espresso/30 !py-1.5 text-[13px] font-semibold" value={minOverall ?? ""} onChange={(e) => setMinOverall(e.target.value ? Number(e.target.value) : null)} data-testid="nearby-min-overall">
               <option value="">Any overall</option>
               {[6, 7, 8, 9].map((m) => <option key={m} value={m}>Overall {m}+</option>)}
             </select>
             <label className="sr-only" htmlFor="nb-work">Minimum workability</label>
-            <select id="nb-work" className="input !w-auto !py-1.5 text-[13px]" value={minWork ?? ""} onChange={(e) => setMinWork(e.target.value ? Number(e.target.value) : null)}>
+            <select id="nb-work" className="input !w-auto !rounded-full !border-2 !border-espresso/30 !py-1.5 text-[13px] font-semibold" value={minWork ?? ""} onChange={(e) => setMinWork(e.target.value ? Number(e.target.value) : null)}>
               <option value="">Any workability</option>
               {[6, 7, 8, 9].map((m) => <option key={m} value={m}>Work {m}+</option>)}
             </select>
             <label className="sr-only" htmlFor="nb-sort">Sort</label>
-            <select id="nb-sort" className="input !w-auto !py-1.5 text-[13px]" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+            <select id="nb-sort" className="input !w-auto !rounded-full !border-2 !border-espresso/30 !py-1.5 text-[13px] font-semibold" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
               <option value="distance">Nearest</option>
               <option value="overall">Highest overall</option>
               <option value="workability">Best workability</option>
@@ -190,9 +190,9 @@ export default function NearbyPage() {
       </div>
 
       {/* Mobile map/list toggle */}
-      <div className="flex border-b border-line md:hidden" role="tablist" aria-label="View">
+      <div className="flex border-b-2 border-espresso md:hidden" role="tablist" aria-label="View">
         {(["list", "map"] as const).map((v) => (
-          <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={`flex flex-1 items-center justify-center gap-1.5 py-2 text-[13px] ${view === v ? "border-b-2 border-espresso font-medium" : "text-muted"}`}>
+          <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={`flex flex-1 items-center justify-center gap-1.5 py-2 text-[13px] ${view === v ? "bg-espresso font-bold text-cream" : "font-semibold text-muted"}`}>
             <Icon name={v} size={15} /> {v === "list" ? "List" : "Map"}
           </button>
         ))}
@@ -200,10 +200,10 @@ export default function NearbyPage() {
 
       <div className="flex min-h-0 flex-1">
         {/* Results (≈40%) */}
-        <section aria-label="Nearby cafes" className={`min-h-0 w-full overflow-y-auto border-r border-line md:block md:w-[40%] ${view === "list" ? "block" : "hidden"}`}>
-          <div className="sticky top-0 z-10 flex items-baseline justify-between border-b border-line bg-ivory/95 px-4 py-2 text-[13px] text-roast backdrop-blur sm:px-6">
+        <section aria-label="Nearby cafes" className={`min-h-0 w-full overflow-y-auto border-r-2 border-espresso bg-cream md:block md:w-[40%] ${view === "list" ? "block" : "hidden"}`}>
+          <div className="sticky top-0 z-10 flex items-baseline justify-between border-b-2 border-espresso/15 bg-cream/95 px-4 py-2 text-[13px] text-roast backdrop-blur sm:px-6">
             <span aria-live="polite" data-testid="nearby-count">
-              <span className="num font-semibold text-espresso">{filtered.length}</span> within {radiusMi} mi
+              <span className="numeral mr-0.5 text-[28px] text-terracotta">{filtered.length}</span> within {radiusMi} mi
               {journalCount > 0 && <> · {journalCount} rated</>}
             </span>
             {gState.loading && <span className="text-muted">Checking Google…</span>}
@@ -241,18 +241,18 @@ export default function NearbyPage() {
                     onMouseLeave={() => setHoveredId((h) => (h === e.id ? null : h))}
                     onFocus={() => setHoveredId(e.id)}
                     onBlur={() => setHoveredId((h) => (h === e.id ? null : h))}
-                    className={`relative border-b border-line transition-colors ${active ? "bg-sage-wash" : "hover:bg-paper"}`}
+                    className={`relative border-b-2 border-espresso/10 transition-colors ${active ? "bg-ochre-wash" : "hover:bg-paper"}`}
                     data-testid="nearby-item"
                     data-id={e.id}
                     aria-current={active ? "true" : undefined}
                   >
-                    {active && <span className="absolute inset-y-0 left-0 w-[3px] bg-sage-ink" aria-hidden="true" />}
+                    {active && <span className="absolute inset-y-0 left-0 w-[5px] bg-terracotta" aria-hidden="true" />}
                     <div className="flex gap-3 px-4 py-3 sm:px-6">
                       {s ? (
                         <Link href={`/cafe/${s.cafe.id}`} className="flex min-w-0 flex-1 gap-3" data-testid="nearby-open">
-                          <CafeImage cafe={s.cafe} width={160} className="h-14 w-16 shrink-0" />
+                          <CafeImage cafe={s.cafe} width={200} className="h-[4.5rem] w-24 shrink-0" />
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate font-serif text-[17px] leading-tight">{e.name}</span>
+                            <span className="block truncate font-serif text-[24px] leading-none">{e.name}</span>
                             <span className="num block text-[12.5px] text-muted">
                               {fmtDistance(e.distance)}{fmtWalk(e.distance) && ` · ${fmtWalk(e.distance)}`}
                               {s.cafe.priceLevel !== null && ` · ${priceLabel(s.cafe.priceLevel)}`}
@@ -263,16 +263,16 @@ export default function NearbyPage() {
                             </span>
                           </span>
                           <span className="shrink-0 text-right">
-                            <ScoreNumeral value={s.score.overall} status={s.score.status} size="sm" />
+                            <ScoreNumeral value={s.score.overall} status={s.score.status} size="md" />
                           </span>
                         </Link>
                       ) : (
                         <button type="button" onClick={() => setSelectedId(e.id)} className="flex min-w-0 flex-1 gap-3 text-left">
-                          <span className="flex h-14 w-16 shrink-0 items-center justify-center rounded border border-dashed border-line text-muted">
+                          <span className="flex h-[4.5rem] w-24 shrink-0 items-center justify-center border-2 border-dashed border-forest/40 bg-forest-wash text-forest">
                             <Icon name="cup" size={20} />
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate font-serif text-[17px] leading-tight">{e.name}</span>
+                            <span className="block truncate font-serif text-[24px] leading-none">{e.name}</span>
                             <span className="num block text-[12.5px] text-muted">
                               {fmtDistance(e.distance)}{fmtWalk(e.distance) && ` · ${fmtWalk(e.distance)}`}
                             </span>
@@ -315,15 +315,15 @@ export default function NearbyPage() {
           />
           {selected && (
             <div className="absolute inset-x-3 bottom-3 z-40 md:left-4 md:right-auto md:w-[22rem]" data-testid="map-preview">
-              <div className="flex gap-3 border border-line bg-paper p-3 shadow-[0_6px_24px_rgb(41_45_40/0.18)]">
+              <div className="flex gap-3 border-2 border-espresso bg-paper p-3 shadow-[6px_6px_0_rgb(var(--terracotta))]">
                 {selected.scored ? (
                   <CafeImage cafe={selected.scored.cafe} width={200} className="h-20 w-24 shrink-0" />
                 ) : (
-                  <span className="flex h-20 w-24 shrink-0 items-center justify-center rounded border border-dashed border-line text-muted"><Icon name="cup" size={22} /></span>
+                  <span className="flex h-20 w-24 shrink-0 items-center justify-center border-2 border-dashed border-forest/40 bg-forest-wash text-forest"><Icon name="cup" size={22} /></span>
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="font-serif text-lg leading-tight">{selected.name}</p>
+                    <p className="font-serif text-[26px] leading-none">{selected.name}</p>
                     <button onClick={() => setSelectedId(null)} className="-mr-1 -mt-1 rounded p-1 text-muted hover:text-espresso" aria-label="Close preview">
                       <Icon name="close" size={14} />
                     </button>

@@ -21,14 +21,16 @@ export interface MapCanvasProps {
 
 export function markerClass(p: MapPoint, selected: boolean, hovered: boolean) {
   const base =
-    "pointer-events-auto flex items-center justify-center rounded-full border font-sans text-[11.5px] font-semibold leading-none transition-transform num focus:outline-none focus-visible:ring-2 focus-visible:ring-espresso focus-visible:ring-offset-1";
+    "pointer-events-auto flex items-center justify-center rounded-full border-2 font-sans text-[12.5px] font-extrabold leading-none transition-transform num focus:outline-none focus-visible:ring-2 focus-visible:ring-espresso focus-visible:ring-offset-1";
   const unscored = p.kind === "journal" && !p.label;
-  const size = p.kind === "journal" && !unscored ? "h-7 min-w-[2.1rem] px-1.5" : unscored ? "h-4 w-4" : "h-3.5 w-3.5";
+  const size = p.kind === "journal" && !unscored ? "h-8 min-w-[2.4rem] px-1.5" : unscored ? "h-4 w-4" : "h-3.5 w-3.5";
   let tone: string;
-  if (selected) tone = "z-30 scale-125 border-espresso bg-espresso text-ivory shadow-[0_2px_8px_rgb(41_45_40/0.35)]";
-  else if (unscored) tone = `${hovered ? "z-20 scale-125" : "z-10"} border-2 border-sage bg-sage-wash`;
+  if (selected) tone = "z-30 scale-125 border-cream bg-espresso text-ochre shadow-[3px_3px_0_rgb(var(--terracotta))]";
+  else if (unscored) tone = `${hovered ? "z-20 scale-125" : "z-10"} border-terracotta bg-terracotta-wash`;
   else if (p.kind === "journal")
-    tone = `${hovered ? "z-20 scale-110 bg-sage-ink" : "z-10 bg-sage"} border-paper text-paper shadow-[0_1px_3px_rgb(41_45_40/0.3)] ${p.provisional ? "!bg-paper !text-clay !border-clay" : ""}`;
-  else tone = `${hovered ? "z-20 scale-125 bg-sage" : "bg-paper"} border-sage-ink`;
+    tone = p.provisional
+      ? `${hovered ? "z-20 scale-110" : "z-10"} border-espresso bg-ochre text-espresso shadow-[2px_2px_0_rgb(var(--espresso))]`
+      : `${hovered ? "z-20 scale-110 bg-terracotta-ink" : "z-10 bg-terracotta"} border-cream text-paper shadow-[2px_2px_0_rgb(var(--espresso))]`;
+  else tone = `${hovered ? "z-20 scale-125 bg-forest" : "bg-paper"} border-forest`;
   return `${base} ${size} ${tone}`;
 }

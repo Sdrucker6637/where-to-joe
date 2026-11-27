@@ -18,7 +18,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#F7F6F0",
+  themeColor: "#FBF4E8",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -27,10 +27,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {/* Newsreader: editorial serif with optical sizes. Instrument Sans: clean UI sans. */}
+        {/* Instrument Serif: high-contrast display serif with a true italic.
+            Bricolage Grotesque: characterful UI sans whose width axis gives
+            condensed scoreboard numerals. */}
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=Instrument+Serif:ital@0;1&display=swap"
         />
       </head>
       <body>

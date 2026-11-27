@@ -114,8 +114,8 @@ export default function Visits({ cafe }: { cafe: Cafe }) {
 
   return (
     <section aria-labelledby="visits-title">
-      <div className="flex items-baseline justify-between gap-3 border-b border-espresso/80 pb-2">
-        <h2 id="visits-title" className="font-serif text-3xl">Visits & observations</h2>
+      <div className="heavy-rule flex flex-wrap items-end justify-between gap-3 pt-4">
+        <h2 id="visits-title" className="section-title">Visits & <em className="text-terracotta">observations</em></h2>
         {!open && (
           <button className="btn-secondary btn-sm" onClick={() => { reset(); setOpen(true); }} data-testid="add-visit">
             <Icon name="plus" size={14} /> Log a visit
@@ -125,8 +125,8 @@ export default function Visits({ cafe }: { cafe: Cafe }) {
       {err && <div className="mt-3"><ErrorNote>{err}</ErrorNote></div>}
 
       {open && (
-        <form onSubmit={submit} className="mt-4 space-y-3 border border-line bg-paper p-4" data-testid="visit-form">
-          <p className="font-serif text-lg">{editingId ? "Edit visit" : "New visit"}</p>
+        <form onSubmit={submit} className="mt-6 space-y-3 border-2 border-espresso bg-paper p-5" data-testid="visit-form">
+          <p className="font-serif text-[30px] leading-none">{editingId ? "Edit visit" : "New visit"}</p>
           <label className="block max-w-[12rem]">
             <span className="label mb-1 block">Date visited</span>
             <input type="date" className="input" value={form.date} max={today()} onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))} required />
@@ -149,15 +149,15 @@ export default function Visits({ cafe }: { cafe: Cafe }) {
       {visits === null ? (
         <p className="py-6 text-sm text-muted">Loading visits…</p>
       ) : visits.length === 0 && !open ? (
-        <p className="py-6 text-sm text-muted">No visits logged yet. Record what you noticed — it makes the ratings worth trusting.</p>
+        <p className="mt-6 bg-crema px-5 py-6 text-[15px] text-roast">No visits logged yet. Record what you noticed — it makes the ratings worth trusting.</p>
       ) : (
-        <ol className="divide-y divide-line" data-testid="visit-list">
+        <ol className="divide-y-2 divide-espresso/10" data-testid="visit-list">
           {visits.map((v) => {
             const vp = photos.filter((p) => p.visitId === v.id);
             return (
               <li key={v.id} className="grid gap-2 py-5 sm:grid-cols-[9rem_1fr]">
                 <div>
-                  <p className="num font-serif text-lg leading-tight">{fmtDate(v.date)}</p>
+                  <p className="num font-serif text-[26px] leading-none text-terracotta-ink">{fmtDate(v.date)}</p>
                   <div className="mt-1 flex gap-1">
                     <button className="text-[12.5px] text-sage-ink underline underline-offset-2" onClick={() => startEdit(v)}>Edit</button>
                     <span className="text-muted">·</span>
@@ -167,10 +167,10 @@ export default function Visits({ cafe }: { cafe: Cafe }) {
                 <div className="space-y-2 text-[14.5px]">
                   {v.notes && <p>{v.notes}</p>}
                   {v.observations && (
-                    <p className="border-l-2 border-sage pl-3 font-serif text-[16px] italic text-roast">{v.observations}</p>
+                    <p className="border-l-4 border-ochre pl-4 font-serif text-[22px] italic leading-snug text-espresso">“{v.observations}”</p>
                   )}
                   {v.reasonsToReturn && (
-                    <p><span className="label mr-1.5 !text-sage-ink">Return for</span>{v.reasonsToReturn}</p>
+                    <p><span className="mr-2 rounded-full bg-forest px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-label text-cream">Return for</span>{v.reasonsToReturn}</p>
                   )}
                   {vp.length > 0 && (
                     <div className="flex flex-wrap gap-2 pt-1">

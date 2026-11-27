@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import CafeCard from "@/components/CafeCard";
 import GoogleCafeSearch from "@/components/GoogleCafeSearch";
 import Icon from "@/components/Icon";
+import PageHeader from "@/components/PageHeader";
 import { EmptyState, LoadingRows } from "@/components/States";
 import { useCafes } from "@/lib/cafes-context";
 import { PRICE_LABELS } from "@/lib/categories";
@@ -56,37 +57,39 @@ export default function DiscoverPage() {
     f.prices.length + (f.minOverall !== null ? 1 : 0) + (f.minWorkability !== null ? 1 : 0) + (f.completeOnly ? 1 : 0) + f.traits.length + f.tags.length + (f.savedOnly ? 1 : 0);
 
   return (
-    <div className="mx-auto max-w-page px-4 sm:px-6">
-      <header className="border-b border-espresso/80 pb-6 pt-8 sm:pt-12">
-        <p className="label">Discover</p>
-        <h1 className="font-serif text-4xl sm:text-5xl">Browse the journal</h1>
-        <p className="mt-2 max-w-2xl text-roast">Search by name, neighborhood, address, city or characteristic — independent of where you are.</p>
-        <label className="relative mt-5 block max-w-2xl">
+    <div>
+      <PageHeader
+        kicker="Discover"
+        tone="crema"
+        title={<>Browse the <em className="text-terracotta-ink">journal</em></>}
+        intro="Search by name, neighborhood, address, city or characteristic — independent of where you are."
+      >
+        <label className="relative block max-w-3xl">
           <span className="sr-only">Search cafes</span>
-          <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <Icon name="search" size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-terracotta" />
           <input
-            className="input !py-3 !pl-9 text-base"
+            className="input !rounded-full !border-2 !border-espresso !py-3.5 !pl-12 !text-[16px]"
             value={f.text}
             onChange={(e) => set("text", e.target.value)}
             placeholder="e.g. Chelsea, pour-over, Bleecker St, quiet"
             data-testid="discover-search"
           />
         </label>
-      </header>
+      </PageHeader>
 
-      <div className="grid gap-10 py-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
-        <aside aria-label="Filters" className="space-y-6 lg:sticky lg:top-24 lg:self-start">
+      <div className="mx-auto grid max-w-page gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <aside aria-label="Filters" className="space-y-6 self-start border-2 border-espresso bg-paper p-5 lg:sticky lg:top-24">
           <div className="flex items-baseline justify-between">
-            <h2 className="font-serif text-xl">Filters</h2>
+            <h2 className="font-serif text-[34px] leading-none">Filters</h2>
             {activeCount > 0 && (
-              <button className="text-[13px] text-sage-ink underline underline-offset-2" onClick={() => setF((x) => ({ ...emptyFilters(), text: x.text }))}>
+              <button className="text-[13px] font-semibold text-terracotta-ink underline underline-offset-2" onClick={() => setF((x) => ({ ...emptyFilters(), text: x.text }))}>
                 Clear {activeCount}
               </button>
             )}
           </div>
 
           <fieldset>
-            <legend className="label mb-2">Price</legend>
+            <legend className="mb-2 text-[11px] font-bold uppercase tracking-label text-espresso">Price</legend>
             <div className="flex flex-wrap gap-1.5">
               {[1, 2, 3, 4].map((p) => (
                 <button key={p} className={`chip ${f.prices.includes(p) ? "chip-on" : ""}`} aria-pressed={f.prices.includes(p)} onClick={() => set("prices", toggleIn(f.prices, p))}>
@@ -97,7 +100,7 @@ export default function DiscoverPage() {
           </fieldset>
 
           <fieldset>
-            <legend className="label mb-2">Overall score</legend>
+            <legend className="mb-2 text-[11px] font-bold uppercase tracking-label text-espresso">Overall score</legend>
             <div className="flex flex-wrap gap-1.5">
               {MIN_OPTIONS.map((m) => (
                 <button key={m} className={`chip ${f.minOverall === m ? "chip-on" : ""}`} aria-pressed={f.minOverall === m} onClick={() => set("minOverall", f.minOverall === m ? null : m)}>
@@ -108,7 +111,7 @@ export default function DiscoverPage() {
           </fieldset>
 
           <fieldset>
-            <legend className="label mb-2">Workability</legend>
+            <legend className="mb-2 text-[11px] font-bold uppercase tracking-label text-espresso">Workability</legend>
             <div className="flex flex-wrap gap-1.5">
               {MIN_OPTIONS.map((m) => (
                 <button key={m} className={`chip ${f.minWorkability === m ? "chip-on" : ""}`} aria-pressed={f.minWorkability === m} onClick={() => set("minWorkability", f.minWorkability === m ? null : m)} data-testid={`work-min-${m}`}>
@@ -119,7 +122,7 @@ export default function DiscoverPage() {
           </fieldset>
 
           <fieldset>
-            <legend className="label mb-1">For working</legend>
+            <legend className="mb-1 text-[11px] font-bold uppercase tracking-label text-espresso">For working</legend>
             <p className="mb-2 text-[12px] text-muted">From manual ratings of {TRAIT_THRESHOLD}+ only — never inferred.</p>
             <div className="flex flex-wrap gap-1.5">
               {(Object.keys(TRAIT_LABELS) as WorkSubcategory[]).map((t) => (
@@ -132,7 +135,7 @@ export default function DiscoverPage() {
 
           {allTags.length > 0 && (
             <fieldset>
-              <legend className="label mb-2">Characteristics</legend>
+              <legend className="mb-2 text-[11px] font-bold uppercase tracking-label text-espresso">Characteristics</legend>
               <div className="flex flex-wrap gap-1.5">
                 {allTags.map((t) => (
                   <button key={t} className={`chip ${f.tags.includes(t) ? "chip-on" : ""}`} aria-pressed={f.tags.includes(t)} onClick={() => set("tags", toggleIn(f.tags, t))}>
@@ -144,22 +147,22 @@ export default function DiscoverPage() {
           )}
 
           <fieldset className="space-y-2">
-            <legend className="label mb-2">Other</legend>
+            <legend className="mb-2 text-[11px] font-bold uppercase tracking-label text-espresso">Other</legend>
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" className="accent-[rgb(var(--sage-ink))]" checked={f.completeOnly} onChange={(e) => set("completeOnly", e.target.checked)} />
+              <input type="checkbox" className="accent-[rgb(var(--terracotta))]" checked={f.completeOnly} onChange={(e) => set("completeOnly", e.target.checked)} />
               Fully rated only
             </label>
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" className="accent-[rgb(var(--sage-ink))]" checked={f.savedOnly} onChange={(e) => set("savedOnly", e.target.checked)} />
+              <input type="checkbox" className="accent-[rgb(var(--terracotta))]" checked={f.savedOnly} onChange={(e) => set("savedOnly", e.target.checked)} />
               Saved only
             </label>
           </fieldset>
         </aside>
 
         <section aria-label="Results">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-espresso pb-3">
             <p className="text-sm text-roast" aria-live="polite" data-testid="discover-count">
-              <span className="num font-semibold text-espresso">{results.length}</span> of {cafes.length} cafes
+              <span className="numeral mr-1 text-[40px] text-terracotta">{results.length}</span> of {cafes.length} cafes
             </p>
             <label className="flex items-center gap-2 text-[13px] text-roast">
               Sort by
@@ -190,11 +193,11 @@ export default function DiscoverPage() {
             <div>{results.map((s) => <CafeCard key={s.cafe.id} s={s} />)}</div>
           )}
 
-          <section className="mt-12 border-t border-espresso/80 pt-6" aria-labelledby="google-title">
+          <section className="grain mt-12 border-2 border-espresso bg-ochre-wash p-6" aria-labelledby="google-title">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
-                <p className="label">Not in the journal yet?</p>
-                <h2 id="google-title" className="font-serif text-2xl">Find a cafe on Google</h2>
+                <p className="kicker">Not in the journal yet?</p>
+                <h2 id="google-title" className="font-serif text-[40px] leading-none">Find a cafe on <em>Google</em></h2>
               </div>
               {!showGoogle && (
                 <button className="btn-secondary btn-sm" onClick={() => setShowGoogle(true)}>Open search</button>

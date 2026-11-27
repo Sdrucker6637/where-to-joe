@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import Icon from "@/components/Icon";
 import ScoreInput from "@/components/ScoreInput";
-import { ScoreNumeral, StatusTag } from "@/components/Score";
+import { CategoryDot, ScoreNumeral, StatusTag } from "@/components/Score";
+import PageHeader from "@/components/PageHeader";
 import { ErrorNote, LoadingRows, NotFoundCafe } from "@/components/States";
 import { useCafes } from "@/lib/cafes-context";
-import { CATEGORY_META, PRICE_LABELS, WORK_META } from "@/lib/categories";
+import { CATEGORY_META, PRICE_LABELS, WORK_META, catColor } from "@/lib/categories";
 import type { CafePatch } from "@/lib/data/store";
 import { fmtScore, MIN_WORK_SUBS_FOR_CATEGORY, scoreCafe } from "@/lib/scoring";
 import { DIRECT_CATEGORIES, WORK_SUBCATEGORIES, type Cafe } from "@/lib/types";
@@ -104,43 +105,42 @@ export default function RatePage({ params }: { params: { id: string } }) {
   const dirty = Object.keys(diff(original, draft)).length > 0 || tagText.trim() !== "";
 
   return (
-    <div className="mx-auto max-w-page px-4 sm:px-6">
-      <nav className="pt-6 text-[13px]" aria-label="Breadcrumb">
-        <Link href={`/cafe/${c.id}`} className="inline-flex items-center gap-1 text-muted hover:text-espresso"><Icon name="arrowLeft" size={14} /> {c.name}</Link>
-      </nav>
-      <header className="border-b border-espresso/80 pb-5 pt-3">
-        <p className="label">Rating sheet</p>
-        <h1 className="font-serif text-4xl sm:text-5xl">{c.name}</h1>
-        <p className="mt-2 max-w-2xl text-[14px] text-roast">
-          Score what you've actually experienced, 0–10. Leave anything you haven't tried as <em>Not rated</em> — missing scores are never counted as zero.
-        </p>
-      </header>
+    <div>
+      <PageHeader
+        kicker="Rating sheet"
+        tone="crema"
+        title={<>{c.name}</>}
+        intro={<>Score what you&apos;ve actually experienced, 0–10. Leave anything you haven&apos;t tried as <em>Not rated</em> — missing scores are never counted as zero.</>}
+      >
+        <Link href={`/cafe/${c.id}`} className="inline-flex items-center gap-1 text-[13px] font-semibold text-roast hover:text-terracotta-ink"><Icon name="arrowLeft" size={14} /> Back to {c.name}</Link>
+      </PageHeader>
+      <div className="mx-auto max-w-page px-4 sm:px-6">
 
       <div className="grid gap-10 py-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="space-y-10">
           <section aria-labelledby="primary-h">
-            <h2 id="primary-h" className="font-serif text-2xl">Primary categories</h2>
-            <div className="divide-y divide-line">
+            <h2 id="primary-h" className="section-title">Primary <em className="text-terracotta">categories</em></h2>
+            <div className="mt-4 space-y-3">
               {DIRECT_CATEGORIES.map((k) => (
-                <ScoreInput key={k} label={CATEGORY_META[k].label} hint={CATEGORY_META[k].blurb} value={draft.ratings[k]} onChange={(v) => setRating(k, v)} testId={`rate-${k}`} />
+                <ScoreInput key={k} label={CATEGORY_META[k].label} hint={CATEGORY_META[k].blurb} value={draft.ratings[k]} onChange={(v) => setRating(k, v)} testId={`rate-${k}`} color={catColor(k)} />
               ))}
             </div>
           </section>
 
           <section aria-labelledby="work-h">
             <div className="flex items-baseline justify-between">
-              <h2 id="work-h" className="font-serif text-2xl">Workability details</h2>
-              <span className="num text-[13px] text-muted">{preview.workability.ratedCount}/6 rated</span>
+              <h2 id="work-h" className="section-title">Workability <em className="text-forest">details</em></h2>
+              <span className="text-[12px] font-bold uppercase tracking-label text-muted"><span className="numeral mr-1 text-[34px] text-forest">{preview.workability.ratedCount}/6</span> rated</span>
             </div>
             <p className="text-[13px] text-muted">
               The sixth category: the mean of these six. Rate only what you've verified — Wi-Fi, outlets, seating and noise are never assumed from reviews.
               It counts toward the overall score once {MIN_WORK_SUBS_FOR_CATEGORY} details are rated.
             </p>
-            <div className="divide-y divide-line">
+            <div className="mt-4 space-y-3">
               {WORK_SUBCATEGORIES.map((k) => (
-                <div key={k} className="pb-3">
-                  <ScoreInput label={WORK_META[k].label} hint={WORK_META[k].hint} value={draft.workability[k].score} onChange={(v) => setWork(k, { score: v })} testId={`work-${k}`} />
-                  <label className="block">
+                <div key={k} className="bg-forest-wash/60 pb-3 pr-3">
+                  <ScoreInput label={WORK_META[k].label} hint={WORK_META[k].hint} value={draft.workability[k].score} onChange={(v) => setWork(k, { score: v })} testId={`work-${k}`} color="rgb(var(--forest))" />
+                  <label className="block pl-5">
                     <span className="sr-only">{WORK_META[k].label} note</span>
                     <input className="input !py-1.5 text-[13px]" placeholder={WORK_META[k].placeholder} value={draft.workability[k].note} maxLength={280} onChange={(e) => setWork(k, { note: e.target.value })} />
                   </label>
@@ -150,7 +150,7 @@ export default function RatePage({ params }: { params: { id: string } }) {
           </section>
 
           <section aria-labelledby="about-h" className="space-y-4">
-            <h2 id="about-h" className="font-serif text-2xl">About the place</h2>
+            <h2 id="about-h" className="section-title">About the <em className="text-terracotta">place</em></h2>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="sm:col-span-2"><span className="label mb-1 block">Address</span><input className="input" value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} /></label>
               <label><span className="label mb-1 block">Neighborhood</span><input className="input" value={draft.neighborhood} onChange={(e) => setDraft({ ...draft, neighborhood: e.target.value })} /></label>
@@ -185,29 +185,30 @@ export default function RatePage({ params }: { params: { id: string } }) {
         </div>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <div className="border border-line bg-paper p-5" aria-live="polite">
-            <p className="label mb-1">Live score</p>
-            <span data-testid="preview-overall"><ScoreNumeral value={preview.overall} status={preview.status} size="xl" /></span>
+          <div className="grain border-2 border-espresso bg-espresso p-5 text-cream shadow-[8px_8px_0_rgb(var(--terracotta))]" aria-live="polite">
+            <p className="mb-1 text-[11px] font-bold uppercase tracking-label text-ochre">Live score</p>
+            <span data-testid="preview-overall"><ScoreNumeral value={preview.overall} status={preview.status} size="xl" tone="light" /></span>
             <div className="mt-2"><StatusTag status={preview.status} rated={preview.ratedCount} total={preview.total} workRated={preview.workability.ratedCount} /></div>
-            <dl className="mt-4 space-y-1 border-t border-line pt-3 text-[13px]">
+            <dl className="mt-4 space-y-1.5 border-t border-cream/25 pt-3 text-[13.5px]">
               {DIRECT_CATEGORIES.map((k) => (
-                <div key={k} className="flex justify-between"><dt className="text-muted">{CATEGORY_META[k].label}</dt><dd className="num">{fmtScore(preview.categories[k])}</dd></div>
+                <div key={k} className="flex items-center justify-between"><dt className="flex items-center gap-2 text-cream/80"><CategoryDot k={k} />{CATEGORY_META[k].label}</dt><dd className="num font-bold">{fmtScore(preview.categories[k])}</dd></div>
               ))}
               <div className="flex justify-between font-medium">
-                <dt>Workability</dt>
+                <dt className="flex items-center gap-2"><CategoryDot k="workability" />Workability</dt>
                 <dd className="num" data-testid="preview-work">
                   {fmtScore(preview.workability.score)}
-                  {preview.workability.score !== null && !preview.workability.countsAsCategory && <span className="text-[11px] font-normal text-clay"> (not counted)</span>}
+                  {preview.workability.score !== null && !preview.workability.countsAsCategory && <span className="text-[11px] font-normal text-ochre"> (not counted)</span>}
                 </dd>
               </div>
             </dl>
             {err && <div className="mt-4"><ErrorNote>{err}</ErrorNote></div>}
             <div className="mt-5 flex gap-2">
-              <button className="btn-primary flex-1" onClick={save} disabled={busy || !dirty} data-testid="save-ratings">{busy ? "Saving…" : "Save ratings"}</button>
-              <Link href={`/cafe/${c.id}`} className="btn-ghost">Cancel</Link>
+              <button className="btn flex-1 border-ochre bg-ochre text-espresso hover:bg-caramel" onClick={save} disabled={busy || !dirty} data-testid="save-ratings">{busy ? "Saving…" : "Save ratings"}</button>
+              <Link href={`/cafe/${c.id}`} className="btn border-cream/40 text-cream hover:bg-roast">Cancel</Link>
             </div>
           </div>
         </aside>
+      </div>
       </div>
     </div>
   );

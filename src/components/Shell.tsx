@@ -34,26 +34,36 @@ export default function Shell({ children }: { children: ReactNode }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[60] focus:bg-paper focus:px-3 focus:py-2">
         Skip to content
       </a>
-      <header className="sticky top-0 z-40 border-b border-line bg-ivory/95 backdrop-blur supports-[backdrop-filter]:bg-ivory/85">
-        <div className="mx-auto flex h-16 max-w-page items-center gap-3 px-4 sm:gap-6 sm:px-6">
+      {!fullBleed && (
+        <div className="bg-espresso text-cream">
+          <div className="mx-auto flex max-w-page items-center justify-between gap-4 px-4 py-1.5 text-[11.5px] font-semibold uppercase tracking-label sm:px-6">
+            <span className="truncate"><span className="text-ochre">●</span>&nbsp; The cafe journal · {BRAND.tagline}</span>
+            <span className="hidden text-cream/70 sm:inline">Rated on coffee · food · atmosphere · service · value · workability</span>
+          </div>
+        </div>
+      )}
+      <header className="sticky top-0 z-40 border-b-2 border-espresso bg-cream/95 backdrop-blur supports-[backdrop-filter]:bg-cream/90">
+        <div className="mx-auto flex h-[68px] max-w-page items-center gap-3 px-4 sm:gap-6 sm:px-6">
           <Wordmark compact />
           <nav aria-label="Primary" className="hidden flex-1 items-center gap-1 md:flex">
-            {NAV.map((n) => (
-              <Link
-                key={n.href}
-                href={n.href}
-                aria-current={isActive(path, n.href) ? "page" : undefined}
-                className={`relative px-3 py-2 text-[14px] transition-colors ${
-                  isActive(path, n.href) ? "font-medium text-espresso" : "text-roast hover:text-espresso"
-                }`}
-              >
-                {n.label}
-                {n.href === "/compare" && ids.length > 0 && (
-                  <span className="num ml-1 rounded-full bg-sage-wash px-1.5 text-[11px] text-sage-ink">{ids.length}</span>
-                )}
-                {isActive(path, n.href) && <span className="absolute inset-x-3 -bottom-[13px] h-[2px] bg-espresso" />}
-              </Link>
-            ))}
+            {NAV.map((n) => {
+              const on = isActive(path, n.href);
+              return (
+                <Link
+                  key={n.href}
+                  href={n.href}
+                  aria-current={on ? "page" : undefined}
+                  className={`rounded-full px-3.5 py-1.5 text-[14px] font-semibold transition-colors ${
+                    on ? "bg-espresso text-cream" : "text-roast hover:bg-stone hover:text-espresso"
+                  }`}
+                >
+                  {n.label}
+                  {n.href === "/compare" && ids.length > 0 && (
+                    <span className={`num ml-1.5 rounded-full px-1.5 text-[11px] ${on ? "bg-ochre text-espresso" : "bg-terracotta text-paper"}`}>{ids.length}</span>
+                  )}
+                </Link>
+              );
+            })}
           </nav>
           <div className="ml-auto flex min-w-0 items-center gap-2">
             <LocationPicker />
@@ -63,11 +73,9 @@ export default function Shell({ children }: { children: ReactNode }) {
           </div>
         </div>
         {(mode === "local" || error) && (
-          <div className={`border-t border-line text-[12.5px] ${error ? "bg-clay-wash text-clay" : "bg-stone/50 text-roast"}`}>
+          <div className={`border-t border-espresso/15 text-[12.5px] ${error ? "bg-terracotta-wash text-danger" : "bg-ochre-wash text-roast"}`}>
             <p className="mx-auto max-w-page px-4 py-1.5 sm:px-6" role={error ? "alert" : undefined}>
-              {error
-                ? error
-                : "Local mode — Firebase isn't configured, so ratings are stored in this browser only."}
+              {error ? error : (<><b className="font-bold text-espresso">Local mode</b> — Firebase isn&apos;t configured, so ratings are stored in this browser only.</>)}
             </p>
           </div>
         )}
@@ -78,12 +86,25 @@ export default function Shell({ children }: { children: ReactNode }) {
       </main>
 
       {!fullBleed && (
-        <footer className="hidden border-t border-line md:block">
-          <div className="mx-auto flex max-w-page items-baseline justify-between px-6 py-8 text-[13px] text-muted">
-            <span>
-              <span className="font-serif text-base text-espresso">{BRAND.name}</span> — {BRAND.tagline}
-            </span>
-            <span>A shared journal: anyone with this link can rate and edit.</span>
+        <footer className="grain hidden bg-espresso text-cream md:block">
+          <div className="mx-auto grid max-w-page grid-cols-[1.4fr_1fr_1fr] gap-10 px-6 pb-10 pt-14">
+            <div>
+              <p className="font-serif text-[64px] leading-[0.9]">
+                Where to <em>Joe</em><span className="text-terracotta">?</span>
+              </p>
+              <p className="mt-3 font-serif text-2xl italic text-ochre">{BRAND.tagline}</p>
+            </div>
+            <div className="text-[14px]">
+              <p className="label mb-3 !text-cream/60">The journal</p>
+              <ul className="space-y-1.5">
+                {NAV.map((n) => <li key={n.href}><Link href={n.href} className="hover:text-ochre">{n.label}</Link></li>)}
+              </ul>
+            </div>
+            <div className="text-[14px] text-cream/80">
+              <p className="label mb-3 !text-cream/60">How it works</p>
+              <p>Six equally weighted categories. Workability is the mean of six hand-rated details. Missing scores never count as zero.</p>
+              <p className="mt-3 text-cream/60">A shared journal: anyone with this link can rate and edit.</p>
+            </div>
           </div>
         </footer>
       )}
@@ -92,7 +113,7 @@ export default function Shell({ children }: { children: ReactNode }) {
 
       <nav
         aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ivory/95 backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-espresso bg-cream/95 backdrop-blur md:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <ul className="grid grid-cols-5">
@@ -101,8 +122,8 @@ export default function Shell({ children }: { children: ReactNode }) {
               <Link
                 href={n.href}
                 aria-current={isActive(path, n.href) ? "page" : undefined}
-                className={`flex flex-col items-center gap-0.5 py-2 text-[11px] ${
-                  isActive(path, n.href) ? "text-espresso" : "text-muted"
+                className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${
+                  isActive(path, n.href) ? "text-terracotta-ink" : "text-muted"
                 }`}
               >
                 <Icon name={n.icon} size={18} filled={false} />
