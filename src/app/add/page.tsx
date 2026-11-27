@@ -37,9 +37,8 @@ export default function AddCafePage() {
   return (
     <div>
       <PageHeader
-        kicker="New entry"
-        tone="terracotta"
-        title={<>Add a <em className="text-ochre-wash">cafe</em></>}
+        tone="sage"
+        title="Add a cafe"
         intro="Find it on Google Places to bring in its address, location, hours and photos. Your ratings stay entirely your own."
       />
       <div className="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
@@ -47,9 +46,9 @@ export default function AddCafePage() {
         <GoogleCafeSearch />
       </div>
 
-      <details className="mt-12 border-2 border-espresso bg-paper p-5">
-        <summary className="cursor-pointer font-serif text-[30px] leading-none">Can't find it? Add it by hand</summary>
-        <p className="mt-2 text-sm text-muted">Manual entries won't appear on the map until they have coordinates (link them to Google later from the edit screen).</p>
+      <details className="mt-12 border border-sage-deep/40 bg-sage-wash p-5">
+        <summary className="cursor-pointer font-serif text-[22px] leading-tight">Can&apos;t find it? Add it by hand</summary>
+        <p className="mt-2 text-[15px] text-muted">Manual entries won't appear on the map until they have coordinates (link them to Google later from the edit screen).</p>
         <form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-2">
           {(
             [
@@ -60,7 +59,7 @@ export default function AddCafePage() {
             ] as const
           ).map(([k, label, req]) => (
             <label key={k} className={k === "name" || k === "address" ? "sm:col-span-2" : ""}>
-              <span className="label mb-1 block">{label}{req && " *"}</span>
+              <span className="mb-1 block text-[14px] font-semibold text-espresso">{label}{req && " (required)"}</span>
               <input className="input" required={req} value={manual[k]} onChange={(e) => setManual((m) => ({ ...m, [k]: e.target.value }))} />
             </label>
           ))}

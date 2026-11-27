@@ -1,26 +1,19 @@
 import type { Config } from "tailwindcss";
 
 /**
- * Where to Joe? design tokens — values live as CSS variables in
- * src/app/globals.css; Tailwind only names them.
- *
- * Surfaces   cream (page) · paper (raised) · stone (soft tan well) · tan · caramel · crema (caramel wash)
- * Ink        espresso (primary) · roast (secondary) · muted (metadata)
- * Accents    terracotta (brand / primary action) · ochre (highlight) · forest (complement) · sage
- * Semantics  clay = provisional (ochre-ink) · danger
- * Category   cat-coffee · cat-food · cat-atmosphere · cat-service · cat-value · cat-workability
- *
- * Legacy names kept so existing markup keeps working: ivory → cream,
- * sage-ink → forest, sage-wash → forest wash.
+ * Where to Joe? design tokens. Values live as CSS variables in
+ * src/app/globals.css (see the role map there); Tailwind only names them.
  */
 const v = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
 const names = [
-  "cream", "ivory", "paper", "stone", "tan", "caramel", "crema", "line",
+  "paper", "paper-raised", "track", "line",
+  "sage", "sage-wash", "sage-deep", "olive", "olive-ink",
   "espresso", "roast", "muted",
-  "terracotta", "terracotta-ink", "terracotta-wash",
-  "ochre", "ochre-wash", "forest", "forest-wash", "sage", "sage-ink", "sage-wash",
-  "clay", "clay-wash", "danger",
+  "caramel", "caramel-ink", "caramel-wash",
+  "terracotta", "terracotta-ink", "terracotta-wash", "danger",
   "cat-coffee", "cat-food", "cat-atmosphere", "cat-service", "cat-value", "cat-workability",
+  // legacy aliases (mapped into the new palette in globals.css)
+  "cream", "ivory", "stone", "tan", "crema", "ochre", "ochre-wash", "forest", "forest-wash", "sage-ink", "clay", "clay-wash",
 ];
 
 const config: Config = {
@@ -33,15 +26,18 @@ const config: Config = {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
       },
       fontSize: {
-        // Display scale for editorial headlines
-        "display-sm": ["2.75rem", { lineHeight: "0.98", letterSpacing: "-0.015em" }],
-        "display-md": ["4rem", { lineHeight: "0.94", letterSpacing: "-0.02em" }],
-        "display-lg": ["5.75rem", { lineHeight: "0.9", letterSpacing: "-0.025em" }],
-        "display-xl": ["7.5rem", { lineHeight: "0.86", letterSpacing: "-0.03em" }],
+        // Role scale. Serif roles carry names and titles; the sans carries the UI.
+        meta: ["0.8125rem", { lineHeight: "1.35" }], // 13px — metadata lines
+        small: ["0.875rem", { lineHeight: "1.4" }], // 14px
+        title: ["1.375rem", { lineHeight: "1.1" }], // 22px — cafe names in lists
+        headline: ["2rem", { lineHeight: "1.05" }], // 32px — section titles
+        display: ["clamp(2.25rem, 4.5vw, 3.75rem)", { lineHeight: "1", letterSpacing: "-0.015em" }],
       },
-      borderRadius: { DEFAULT: "3px", sm: "2px", md: "4px", lg: "6px" },
-      maxWidth: { page: "1240px" },
-      letterSpacing: { label: "0.12em" },
+      borderRadius: { DEFAULT: "2px", sm: "2px", md: "6px", lg: "10px" },
+      maxWidth: { page: "1200px" },
+      boxShadow: {
+        float: "0 10px 30px -8px rgb(42 31 23 / 0.28), 0 2px 6px rgb(42 31 23 / 0.10)",
+      },
     },
   },
   plugins: [],

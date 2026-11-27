@@ -80,14 +80,14 @@ export default function GoogleCafeSearch({ initialQuery = "", query, autoNavigat
     return (
       <li key={p.placeId} className="flex flex-wrap items-center gap-3 py-3" data-testid={notCafe ? "google-other" : "google-result"}>
         <div className="min-w-0 flex-1">
-          <p className={`font-serif leading-none ${notCafe ? "text-[22px] text-roast" : "text-[26px]"}`}>{p.name}</p>
-          <p className="truncate text-[12.5px] text-muted">
+          <p className={`font-serif leading-tight ${notCafe ? "text-[18px] text-roast" : "text-[21px]"}`}>{p.name}</p>
+          <p className="truncate text-[14px] text-muted">
             {p.address}
             {d !== null && ` · ${fmtDistance(d)}`}
             {p.priceLevel !== null && ` · ${priceLabel(p.priceLevel)}`}
             {p.rating !== null && ` · Google ${p.rating.toFixed(1)}★`}
           </p>
-          {notCafe && p.classReason && <p className="text-[12px] text-clay">{p.classReason}</p>}
+          {notCafe && p.classReason && <p className="text-[14px] text-caramel-ink">{p.classReason}</p>}
         </div>
         {existing ? (
           <button className="btn-secondary btn-sm" onClick={() => router.push(`/cafe/${existing.id}`)}>In journal — open</button>
@@ -115,9 +115,9 @@ export default function GoogleCafeSearch({ initialQuery = "", query, autoNavigat
         <form onSubmit={run} className="flex gap-2" role="search">
           <label className="relative flex-1">
             <span className="sr-only">Search Google for a cafe</span>
-            <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-terracotta" />
+            <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-olive" />
             <input
-              className="input !rounded-full !border-2 !border-espresso !py-2.5 !pl-10"
+              className="input !pl-10"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Cafe name, plus a neighborhood or street if you like"
@@ -127,7 +127,7 @@ export default function GoogleCafeSearch({ initialQuery = "", query, autoNavigat
           <button className="btn-primary" disabled={busy || !q.trim()}>{busy ? "Searching…" : "Search"}</button>
         </form>
       )}
-      <p className="text-[12.5px] text-muted">
+      <p className="text-[14px] text-muted">
         {controlled && busy ? "Searching Google… " : ""}Results are biased toward {location.label}. Only cafes, coffee shops and bakery-cafes are listed. Google data is shown separately from {"Where to Joe?"} ratings.
       </p>
       {err && <ErrorNote>{err}</ErrorNote>}

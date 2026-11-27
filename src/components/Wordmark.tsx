@@ -1,24 +1,28 @@
 import Link from "next/link";
 import { BRAND } from "@/lib/brand";
 
-/** The ring mark: a cup ring on paper, an espresso center and an ochre drop. */
-export function RingMark({ size = 28, className = "" }: { size?: number; className?: string }) {
+/**
+ * The mark: a thumb-index tab, the cut tab on a guide's page edge, carrying
+ * the name's question mark. Olive tab, paper glyph.
+ */
+export function TabMark({ size = 28, className = "" }: { size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" className={className}>
-      <circle cx="16" cy="16" r="11" fill="none" stroke="rgb(var(--terracotta))" strokeWidth="2.4" strokeDasharray="58 11" transform="rotate(-62 16 16)" />
-      <circle cx="16" cy="16" r="6.5" fill="currentColor" />
-      <circle cx="25.2" cy="8.4" r="2.6" fill="rgb(var(--ochre))" />
+    <svg width={size * 0.82} height={size} viewBox="0 0 23 28" aria-hidden="true" className={className}>
+      <path d="M0 0h15a8 8 0 0 1 8 8v12a8 8 0 0 1-8 8H0z" fill="rgb(var(--olive))" />
+      <text x="11" y="21" textAnchor="middle" fontSize="19" fill="rgb(var(--paper))" style={{ fontFamily: "var(--font-serif)" }}>?</text>
     </svg>
   );
 }
 
+/** Kept for existing imports (empty states). */
+export const RingMark = TabMark;
+
 export default function Wordmark({ compact = false, inverse = false }: { compact?: boolean; inverse?: boolean }) {
   return (
-    <Link href="/" className={`group inline-flex shrink-0 items-center gap-2 ${inverse ? "text-cream" : "text-espresso"}`} aria-label={`${BRAND.name} — home`}>
-      <RingMark size={compact ? 26 : 34} />
-      <span className={`whitespace-nowrap font-serif leading-none ${compact ? "text-[27px]" : "text-[34px]"}`}>
-        Where to <em className="italic">Joe</em>
-        <span className="text-terracotta">?</span>
+    <Link href="/" className={`group inline-flex shrink-0 items-center gap-2 ${inverse ? "text-paper" : "text-espresso"}`} aria-label={`${BRAND.name} — home`}>
+      <TabMark size={compact ? 24 : 34} />
+      <span className={`whitespace-nowrap font-serif leading-none tracking-[-0.01em] ${compact ? "text-[19px] sm:text-[24px]" : "text-[32px]"}`}>
+        Where to Joe<span className={inverse ? "text-caramel" : "text-terracotta-ink"}>?</span>
       </span>
     </Link>
   );

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import CafeImage from "@/components/CafeImage";
 import Icon from "@/components/Icon";
+import { OverallMark } from "@/components/Score";
 import { ErrorNote, LoadingRows } from "@/components/States";
 import { ApiError, placeDetails } from "@/lib/api";
 import { useCafes } from "@/lib/cafes-context";
@@ -81,11 +82,11 @@ export default function PlacePage({ params }: { params: { placeId: string } }) {
 
   return (
     <article>
-      <header className="border-b-2 border-espresso bg-crema">
+      <header className="border-b border-line">
         <div className="mx-auto max-w-page px-4 sm:px-6">
           <nav className="flex items-center justify-between pt-5 text-[13px]" aria-label="Breadcrumb">
-            <Link href="/nearby" className="inline-flex items-center gap-1 font-semibold text-roast hover:text-terracotta-ink"><Icon name="arrowLeft" size={14} /> Nearby</Link>
-            <span className="kicker">Not yet in the journal</span>
+            <Link href="/nearby" className="inline-flex min-h-[2.5rem] items-center gap-1 font-semibold text-roast hover:text-olive"><Icon name="arrowLeft" size={15} /> Nearby</Link>
+            <span className="text-muted">Not in the guide yet</span>
           </nav>
           <div className="grid gap-8 pb-10 pt-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
             <figure>
@@ -100,7 +101,7 @@ export default function PlacePage({ params }: { params: { placeId: string } }) {
                 </div>
               )}
               {photo && photo.attributions.length > 0 && (
-                <figcaption className="mt-1 text-[11.5px] text-muted">
+                <figcaption className="mt-1.5 text-[13px] text-muted">
                   Photo: {photo.attributions.map((a, i) => (
                     <span key={i}>{i > 0 && ", "}{a.uri ? <a className="underline" href={a.uri} target="_blank" rel="noreferrer">{a.displayName}</a> : a.displayName}</span>
                   ))} via Google
@@ -109,7 +110,7 @@ export default function PlacePage({ params }: { params: { placeId: string } }) {
             </figure>
 
             <div className="flex flex-col">
-              <h1 className="font-serif text-[58px] leading-[0.88] tracking-[-0.02em] sm:text-display-lg" data-testid="place-name">{place.name}</h1>
+              <h1 className="font-serif text-[38px] leading-[1.02] sm:text-display" data-testid="place-name">{place.name}</h1>
               <p className="mt-3 text-[17px] font-semibold text-roast">{[place.neighborhood, place.city].filter(Boolean).join(", ")}</p>
               {place.address && <p className="text-[14px] text-muted">{place.address}</p>}
               <p className="num mt-2 text-[14px] text-roast">
@@ -118,15 +119,12 @@ export default function PlacePage({ params }: { params: { placeId: string } }) {
               </p>
 
               <div className="mt-6 flex flex-wrap items-end gap-5">
-                <div className="flex flex-col bg-stone px-5 pb-4 pt-3 text-muted">
-                  <span className="text-[11px] font-bold uppercase tracking-label">Where to Joe?</span>
-                  <span className="numeral text-[64px]">—</span>
-                </div>
+                <OverallMark value={null} status="insufficient" size="lg" />
                 {g.rating !== null && (
                   <div className="pb-1">
-                    <p className="text-[11px] font-bold uppercase tracking-label text-muted">Google rating</p>
-                    <p className="numeral text-[44px] text-roast">{g.rating.toFixed(1)}<span className="text-[22px] text-ochre">★</span></p>
-                    {g.userRatingCount ? <p className="text-[12.5px] text-muted">{g.userRatingCount.toLocaleString()} reviews</p> : null}
+                    <p className="text-[14px] font-semibold text-muted">Google rating, not the circle&apos;s</p>
+                    <p className="figure mt-1 text-[40px] text-roast">{g.rating.toFixed(1)}<span className="font-sans text-[18px] font-normal text-muted"> / 5</span></p>
+                    {g.userRatingCount ? <p className="text-[14px] text-muted">{g.userRatingCount.toLocaleString()} reviews</p> : null}
                   </div>
                 )}
               </div>
@@ -145,20 +143,20 @@ export default function PlacePage({ params }: { params: { placeId: string } }) {
               {g.editorialSummary && <p className="mt-6 text-[15px] italic text-roast">{g.editorialSummary}</p>}
               <dl className="mt-6 space-y-2 text-[14px]">
                 {g.openingHours.length > 0 && (
-                  <div className="flex gap-2"><dt><Icon name="clock" className="mt-0.5 text-terracotta" /></dt><dd><ul>{g.openingHours.map((h) => <li key={h}>{h}</li>)}</ul></dd></div>
+                  <div className="flex gap-2"><dt><Icon name="clock" className="mt-0.5 text-olive" /></dt><dd><ul>{g.openingHours.map((h) => <li key={h}>{h}</li>)}</ul></dd></div>
                 )}
                 {g.website && (
-                  <div className="flex gap-2"><dt><Icon name="globe" className="mt-0.5 text-terracotta" /></dt><dd><a className="link break-all" href={g.website} target="_blank" rel="noreferrer">{g.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</a></dd></div>
+                  <div className="flex gap-2"><dt><Icon name="globe" className="mt-0.5 text-olive" /></dt><dd><a className="link break-all" href={g.website} target="_blank" rel="noreferrer">{g.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</a></dd></div>
                 )}
                 {g.phone && (
-                  <div className="flex gap-2"><dt><Icon name="phone" className="mt-0.5 text-terracotta" /></dt><dd>{g.phone}</dd></div>
+                  <div className="flex gap-2"><dt><Icon name="phone" className="mt-0.5 text-olive" /></dt><dd>{g.phone}</dd></div>
                 )}
               </dl>
 
-              <p className="mt-8 border-t border-espresso/15 pt-3 text-[12.5px] text-muted">
+              <p className="mt-8 border-t border-line pt-3 text-[14px] text-muted">
                 {verdict.isCafe ? "Counted as a cafe" : "Not counted as a cafe"} — {verdict.reason.charAt(0).toLowerCase() + verdict.reason.slice(1)}.{" "}
                 {verdict.isCafe ? (
-                  <button className="font-semibold text-terracotta-ink underline underline-offset-2" disabled={!!busy} onClick={() => add("not_cafe")} data-testid="place-not-cafe">
+                  <button className="font-semibold text-olive underline underline-offset-2" disabled={!!busy} onClick={() => add("not_cafe")} data-testid="place-not-cafe">
                     Not a cafe? Hide it everywhere
                   </button>
                 ) : (

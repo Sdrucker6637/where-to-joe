@@ -10,7 +10,7 @@ import Icon from "./Icon";
 export function RadiusControl({ compact = false }: { compact?: boolean }) {
   const { radiusMi, setRadius } = useLocation();
   return (
-    <div role="radiogroup" aria-label="Search radius" className="inline-flex rounded-full border border-espresso/20 bg-paper p-0.5">
+    <div role="radiogroup" aria-label="Search radius" className="inline-flex divide-x divide-espresso/15 rounded-sm border border-espresso/25 bg-paper-raised">
       {RADIUS_OPTIONS_MI.map((r) => (
         <button
           key={r}
@@ -18,8 +18,8 @@ export function RadiusControl({ compact = false }: { compact?: boolean }) {
           role="radio"
           aria-checked={radiusMi === r}
           onClick={() => setRadius(r)}
-          className={`num rounded-full px-2.5 py-1 text-[13px] font-semibold transition-colors ${
-            radiusMi === r ? "bg-espresso text-ivory" : "text-roast hover:bg-stone"
+          className={`num min-h-[2.25rem] px-2.5 text-[14px] font-semibold transition-colors ${
+            radiusMi === r ? "bg-olive text-paper" : "text-roast hover:bg-sage-wash"
           } ${compact ? "px-2" : ""}`}
         >
           {r} mi
@@ -86,15 +86,15 @@ export function LocationPanel({ onDone }: { onDone?: () => void }) {
   return (
     <div className="space-y-5">
       <div>
-        <p className="label mb-1">Starting from</p>
-        <p className="font-serif text-[32px] leading-[0.95]" data-testid="current-location">{loc.location.label}</p>
+        <p className="text-[14px] text-muted">Distances are measured from</p>
+        <p className="mt-0.5 font-serif text-[26px] leading-[1.05]" data-testid="current-location">{loc.location.label}</p>
         {loc.location.address && loc.location.address !== loc.location.label && (
-          <p className="text-[13px] text-muted">{loc.location.address}</p>
+          <p className="mt-0.5 text-[14px] text-muted">{loc.location.address}</p>
         )}
       </div>
 
       <form onSubmit={search} className="space-y-2" role="search">
-        <label htmlFor={inputId} className="label block">Change location</label>
+        <label htmlFor={inputId} className="block text-[14px] font-semibold text-espresso">Start somewhere else</label>
         <div className="flex gap-2">
           <input
             id={inputId}
@@ -108,17 +108,17 @@ export function LocationPanel({ onDone }: { onDone?: () => void }) {
             {busy ? "…" : "Find"}
           </button>
         </div>
-        {err && <p role="alert" className="text-[13px] text-danger">{err}</p>}
-        {results && results.length === 0 && <p className="text-[13px] text-muted">No matching places. Try adding a city.</p>}
+        {err && <p role="alert" className="text-[14px] text-danger">{err}</p>}
+        {results && results.length === 0 && <p className="text-[14px] text-muted">No matching places. Try adding a city.</p>}
         {results && results.length > 0 && (
-          <ul className="divide-y divide-line rounded border border-line bg-paper" aria-label="Location results">
+          <ul className="divide-y divide-line border border-line bg-paper-raised" aria-label="Location results">
             {results.map((p) => (
               <li key={p.placeId}>
-                <button type="button" onClick={() => choose(p)} className="flex w-full items-start gap-2 px-3 py-2 text-left hover:bg-stone/60">
-                  <Icon name="pin" className="mt-0.5 shrink-0 text-sage-ink" />
+                <button type="button" onClick={() => choose(p)} className="flex w-full items-start gap-2 px-3 py-2.5 text-left hover:bg-sage-wash">
+                  <Icon name="pin" className="mt-0.5 shrink-0 text-olive" />
                   <span>
-                    <span className="block text-sm font-medium">{p.name}</span>
-                    <span className="block text-[12.5px] text-muted">{p.address}</span>
+                    <span className="block text-[15px] font-medium">{p.name}</span>
+                    <span className="block text-[13px] text-muted">{p.address}</span>
                   </span>
                 </button>
               </li>
@@ -138,19 +138,19 @@ export function LocationPanel({ onDone }: { onDone?: () => void }) {
         )}
       </div>
       {deviceMsg[loc.deviceStatus] && (
-        <p role="status" className={`text-[13px] ${loc.deviceStatus === "locating" ? "text-muted" : "text-danger"}`}>
+        <p role="status" className={`text-[14px] ${loc.deviceStatus === "locating" ? "text-muted" : "text-danger"}`}>
           {deviceMsg[loc.deviceStatus]}
         </p>
       )}
 
       <div>
-        <p className="label mb-2">Search radius</p>
+        <p className="mb-2 text-[14px] font-semibold text-espresso">How far to look</p>
         <RadiusControl />
       </div>
 
-      <div className="rule pt-4">
-        <p className="label mb-2">Saved locations</p>
-        {loc.saved.length === 0 && <p className="mb-2 text-[13px] text-muted">Save places you start from often — home, office, a favorite park.</p>}
+      <div className="border-t border-line pt-4">
+        <p className="mb-2 text-[14px] font-semibold text-espresso">Saved starting points</p>
+        {loc.saved.length === 0 && <p className="mb-2 text-[14px] text-muted">Save places you start from often: home, the office, a favorite park.</p>}
         <ul className="mb-3 space-y-1">
           {loc.saved.map((s) => {
             const active = Math.abs(s.lat - loc.location.lat) < 1e-5 && Math.abs(s.lng - loc.location.lng) < 1e-5;
@@ -159,7 +159,7 @@ export function LocationPanel({ onDone }: { onDone?: () => void }) {
                 <button
                   type="button"
                   onClick={() => { loc.setLocation(s); onDone?.(); }}
-                  className={`flex-1 truncate rounded px-2 py-1.5 text-left text-sm hover:bg-stone/60 ${active ? "bg-espresso font-semibold text-cream hover:bg-espresso" : ""}`}
+                  className={`min-h-[2.5rem] flex-1 truncate rounded-sm px-2.5 text-left text-[15px] hover:bg-sage-wash ${active ? "bg-olive font-semibold text-paper hover:bg-olive" : ""}`}
                   aria-current={active ? "true" : undefined}
                 >
                   {s.label}
@@ -222,13 +222,13 @@ export default function LocationPicker({ align = "right" }: { align?: "left" | "
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="flex min-w-0 max-w-[16rem] items-center gap-1.5 rounded-full border-2 border-espresso bg-paper px-3 py-1.5 text-[13px] text-roast hover:bg-crema"
+        className="flex min-h-[2.5rem] min-w-0 max-w-[10.5rem] items-center sm:max-w-[15rem] gap-1.5 rounded-sm border border-espresso/30 bg-paper-raised px-2.5 text-[14px] text-roast hover:border-espresso"
         data-testid="location-chip"
       >
-        <Icon name="pin" className="shrink-0 text-terracotta" />
+        <Icon name="pin" className="shrink-0 text-olive" />
         <span className="truncate">
-          <span className="font-medium text-espresso">{location.label}</span>
-          <span className="text-muted"> · {radiusMi} mi</span>
+          <span className="font-semibold text-espresso">{location.label}</span>
+          <span className="num text-muted"> · {radiusMi} mi</span>
         </span>
         <Icon name="chevronDown" size={14} className="shrink-0" />
       </button>
@@ -236,7 +236,7 @@ export default function LocationPicker({ align = "right" }: { align?: "left" | "
         <div
           role="dialog"
           aria-label="Choose starting location"
-          className={`fixed inset-x-3 top-16 z-50 max-h-[80vh] overflow-y-auto border-2 border-espresso bg-cream p-5 shadow-[8px_8px_0_rgb(var(--ochre))] sm:absolute sm:inset-x-auto sm:top-full sm:mt-2 sm:w-[24rem] ${
+          className={`fixed inset-x-3 top-[4.25rem] z-50 max-h-[80vh] overflow-y-auto rounded-sm border border-espresso/20 bg-paper p-5 shadow-float sm:absolute sm:inset-x-auto sm:top-full sm:mt-2 sm:w-[24rem] ${
             align === "right" ? "sm:right-0" : "sm:left-0"
           }`}
         >

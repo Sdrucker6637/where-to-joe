@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import CafeImage from "@/components/CafeImage";
 import Icon from "@/components/Icon";
 import PageHeader from "@/components/PageHeader";
-import { ScoreNumeral, StatusTag } from "@/components/Score";
+import { OverallMark } from "@/components/Score";
 import { EmptyState } from "@/components/States";
 import { useCafes } from "@/lib/cafes-context";
 import { CATEGORY_META, WORK_META, priceLabel } from "@/lib/categories";
@@ -29,39 +28,42 @@ interface Metric {
   strong?: boolean;
 }
 
-/** Each compared cafe gets its own color, used consistently in every row. */
-const CAFE_COLORS = ["--terracotta", "--forest", "--ochre", "--cat-coffee"];
-const cafeColor = (i: number) => `rgb(var(${CAFE_COLORS[i % CAFE_COLORS.length]}))`;
+/** Compared cafes are marked A–D: neutral letters, so no colour competes
+ *  with the category hues or implies a ranking. */
+const LETTERS = ["A", "B", "C", "D"];
+function Letter({ i, size = "sm" }: { i: number; size?: "sm" | "lg" }) {
+  return (
+    <span className={`inline-flex shrink-0 items-center justify-center rounded-r-md bg-espresso font-serif leading-none text-paper ${size === "lg" ? "h-9 w-8 text-[20px]" : "h-6 w-5 text-[14px]"}`} aria-hidden="true">
+      {LETTERS[i]}
+    </span>
+  );
+}
 
 function MetricBlock({ m, cafes }: { m: Metric; cafes: ScoredCafe[] }) {
   const win = winners(m.values, m.better);
   const max = m.max ?? 10;
   return (
-    <div className="grid gap-x-6 border-b-2 border-espresso/10 py-4 md:grid-cols-[12rem_1fr]" data-testid={`metric-${m.key}`}>
-      <p className={`pb-1 font-serif leading-none md:pt-0.5 ${m.strong ? "text-[32px]" : "text-[24px] text-roast"}`}>{m.label}</p>
+    <div className="grid gap-x-6 border-b border-line py-4 md:grid-cols-[12rem_1fr]" data-testid={`metric-${m.key}`}>
+      <p className={`pb-2 font-serif leading-tight md:pt-0.5 ${m.strong ? "text-[24px]" : "text-[19px] text-roast"}`}>{m.label}</p>
       <ul className="space-y-1.5">
         {cafes.map((s, i) => {
           const v = m.values[i];
           const isWin = win.includes(i);
           const rated = isRated(v);
           return (
-            <li key={s.cafe.id} className="grid grid-cols-[minmax(0,9rem)_1fr_5.5rem] items-center gap-3" data-winner={isWin || undefined}>
-              <span className={`flex items-center gap-1.5 truncate text-[13px] ${isWin ? "font-bold text-espresso" : "text-roast"}`}>
-                <span className="h-2.5 w-2.5 shrink-0" style={{ background: cafeColor(i) }} aria-hidden="true" />
-                {s.cafe.name}
+            <li key={s.cafe.id} className="grid grid-cols-[minmax(0,9.5rem)_1fr_5.5rem] items-center gap-3" data-winner={isWin || undefined}>
+              <span className={`flex items-center gap-2 truncate text-[14px] ${isWin ? "font-semibold text-espresso" : "text-roast"}`}>
+                <Letter i={i} />
+                <span className="truncate">{s.cafe.name}</span>
               </span>
-              <span className="relative h-4 overflow-hidden bg-stone" aria-hidden="true">
-                {rated ? (
-                  <span className="absolute inset-y-0 left-0" style={{ width: `${Math.min(100, (v / max) * 100)}%`, background: cafeColor(i), opacity: isWin || win.length === 0 ? 1 : 0.45 }} />
-                ) : (
-                  <span className="absolute inset-0" style={{ backgroundImage: "repeating-linear-gradient(135deg, rgb(var(--line)) 0 4px, transparent 4px 8px)" }} />
-                )}
+              <span className={`relative h-3 overflow-hidden rounded-[1px] ${rated ? "bg-track" : "unrated-track"}`} aria-hidden="true">
+                {rated && <span className={`absolute inset-y-0 left-0 ${isWin ? "bg-olive" : "bg-sage"}`} style={{ width: `${Math.min(100, (v / max) * 100)}%` }} />}
               </span>
-              <span className={`text-right ${rated ? "numeral text-[24px]" : "text-[12.5px] font-semibold text-muted"}`}>
-                {isWin && <span className="mr-1 align-middle text-[14px] text-terracotta" aria-hidden="true">★</span>}
+              <span className={`inline-flex items-center justify-end gap-1 ${rated ? "figure text-[22px]" : "text-[14px] font-semibold text-muted"}`}>
+                {isWin && <Icon name="star" size={14} filled className="text-olive" />}
                 {rated ? (m.display ? m.display(v) : fmtScore(v)) : "Not rated"}
                 {isWin && <span className="sr-only"> (best)</span>}
-                {m.note?.(i) && <span className="text-clay" title={m.note(i)!}>*</span>}
+                {m.note?.(i) && <span className="text-caramel-ink" title={m.note(i)!}>*</span>}
               </span>
             </li>
           );
@@ -109,10 +111,8 @@ export default function ComparePage() {
   return (
     <div>
       <PageHeader
-        kicker="Compare"
-        tone="ochre"
-        title={<>Side by <em>side</em></>}
-        intro={<>Pick two to {MAX_COMPARE} cafes. A ★ marks the stronger performer in each measure; unrated measures are left out, never scored as zero.</>}
+        title="Compare"
+        intro={<>Two to {MAX_COMPARE} cafes, measure by measure. The olive bar and star mark the stronger cafe in each row; unrated measures are left out, never scored as zero.</>}
       />
 
       <div className="mx-auto max-w-page px-4 pb-6 sm:px-6">
@@ -120,19 +120,19 @@ export default function ComparePage() {
         <div className="flex flex-wrap items-center gap-3">
           <label className="relative min-w-[16rem] flex-1">
             <span className="sr-only">Find a cafe to compare</span>
-            <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input className="input !rounded-full !border-2 !border-espresso !py-2.5 !pl-10" value={q} onChange={(e) => setQ(e.target.value)} placeholder={full ? `Compare holds up to ${MAX_COMPARE} cafes` : "Add a cafe from the journal"} disabled={full} data-testid="compare-search" />
+            <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-olive" />
+            <input className="input !pl-10" value={q} onChange={(e) => setQ(e.target.value)} placeholder={full ? `Compare holds up to ${MAX_COMPARE} cafes` : "Add a cafe from the journal"} disabled={full} data-testid="compare-search" />
           </label>
           {cafes.length > 0 && <button className="btn-ghost btn-sm" onClick={clear}>Clear all</button>}
         </div>
         {q && !full && (
-          <ul className="mt-2 divide-y divide-line border border-line bg-paper">
-            {candidates.length === 0 && <li className="px-3 py-2 text-sm text-muted">No matching cafes.</li>}
+          <ul className="mt-2 divide-y divide-line border border-line bg-paper-raised">
+            {candidates.length === 0 && <li className="px-3 py-2 text-[15px] text-muted">No matching cafes.</li>}
             {candidates.map((s) => (
               <li key={s.cafe.id}>
-                <button className="flex w-full items-center justify-between px-3 py-2 text-left hover:bg-stone/60" onClick={() => { toggle(s.cafe.id); setQ(""); }}>
-                  <span className="text-sm font-medium">{s.cafe.name}</span>
-                  <span className="num text-[13px] text-muted">{fmtScore(s.score.overall)}</span>
+                <button className="flex min-h-[2.75rem] w-full items-center justify-between px-3 text-left hover:bg-sage-wash" onClick={() => { toggle(s.cafe.id); setQ(""); }}>
+                  <span className="text-[15px] font-medium">{s.cafe.name}</span>
+                  <span className="figure text-[17px] text-roast">{fmtScore(s.score.overall)}</span>
                 </button>
               </li>
             ))}
@@ -150,40 +150,36 @@ export default function ComparePage() {
         </EmptyState>
       ) : (
         <>
-          <div className={`grid gap-4 sm:grid-cols-2 ${cafes.length > 2 ? "lg:grid-cols-4" : ""}`} data-testid="compare-cards">
+          <ol className={`grid border-y border-sage-deep/40 bg-sage-wash sm:grid-cols-2 ${cafes.length === 3 ? "lg:grid-cols-3" : cafes.length === 4 ? "lg:grid-cols-4" : ""}`} data-testid="compare-cards">
             {cafes.map((s, i) => (
-              <div key={s.cafe.id} className="border-2 border-espresso bg-paper">
-                <div className="h-2.5" style={{ background: cafeColor(i) }} aria-hidden="true" />
-                <CafeImage cafe={s.cafe} width={480} className="aspect-[16/10] w-full" />
-                <div className="p-4">
+              <li key={s.cafe.id} className="flex gap-3 border-b border-sage-deep/25 p-4 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0">
+                <Letter i={i} size="lg" />
+                <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
-                    <Link href={`/cafe/${s.cafe.id}`} className="font-serif text-[30px] leading-[0.95] hover:text-terracotta-ink">{s.cafe.name}</Link>
-                    <button onClick={() => remove(s.cafe.id)} className="rounded p-1 text-muted hover:text-espresso" aria-label={`Remove ${s.cafe.name}`}><Icon name="close" size={14} /></button>
+                    <Link href={`/cafe/${s.cafe.id}`} className="font-serif text-[22px] leading-tight hover:text-olive">{s.cafe.name}</Link>
+                    <button onClick={() => remove(s.cafe.id)} className="-mr-2 -mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm text-muted hover:bg-paper hover:text-espresso" aria-label={`Remove ${s.cafe.name}`}><Icon name="close" size={14} /></button>
                   </div>
-                  <p className="text-[12.5px] text-muted">{s.cafe.neighborhood || s.cafe.address}</p>
-                  <div className="mt-3 flex items-end justify-between">
-                    <div>
-                      <ScoreNumeral value={s.score.overall} status={s.score.status} size="lg" />
-                      <div className="mt-1"><StatusTag status={s.score.status} rated={s.score.ratedCount} total={s.score.total} workRated={s.score.workability.ratedCount} /></div>
-                    </div>
-                    <p className="text-right text-[11px] font-bold uppercase tracking-label text-muted"><span className="numeral block text-[44px]" style={{ color: cafeColor(i) === "rgb(var(--ochre))" ? "rgb(var(--clay))" : cafeColor(i) }}>{winCounts[i]}</span>categories led</p>
+                  <p className="text-[14px] text-muted">{s.cafe.neighborhood || s.cafe.address}</p>
+                  <div className="mt-3 flex items-end justify-between gap-3">
+                    <OverallMark value={s.score.overall} status={s.score.status} size="sm" />
+                    <p className="text-right text-[14px] text-roast"><span className="figure block text-[28px] text-espresso">{winCounts[i]} of 7</span>measures led</p>
                   </div>
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ol>
 
-          <section className="mt-14" aria-labelledby="cmp-cat">
-            <h2 id="cmp-cat" className="heavy-rule section-title mb-2 pt-4">The <em className="text-terracotta">scores</em></h2>
+          <section className="mt-12" aria-labelledby="cmp-cat">
+            <h2 id="cmp-cat" className="section-title border-b-2 border-espresso pb-2">Overall and the six measures</h2>
             {metrics.filter((m) => m.key === "overall" || (DIRECT_CATEGORIES as readonly string[]).includes(m.key) || m.key === "workability").map((m) => <MetricBlock key={m.key} m={m} cafes={cafes} />)}
           </section>
-          <section className="mt-14" aria-labelledby="cmp-work">
-            <h2 id="cmp-work" className="heavy-rule section-title mb-2 pt-4">Workability <em className="text-forest">details</em></h2>
+          <section className="mt-12" aria-labelledby="cmp-work">
+            <h2 id="cmp-work" className="section-title border-b-2 border-espresso pb-2">Workability, detail by detail</h2>
             {metrics.filter((m) => m.key.startsWith("w-")).map((m) => <MetricBlock key={m.key} m={{ ...m, label: m.label.replace("— ", "") }} cafes={cafes} />)}
           </section>
-          <section className="mt-14" aria-labelledby="cmp-prac">
-            <h2 id="cmp-prac" className="heavy-rule section-title mb-2 pt-4">Practical<em className="text-terracotta">ities</em></h2>
-            <p className="mb-1 text-[12.5px] text-muted">Lower is marked here: cheaper, and closer to your starting point.</p>
+          <section className="mt-12" aria-labelledby="cmp-prac">
+            <h2 id="cmp-prac" className="section-title border-b-2 border-espresso pb-2">Price and distance</h2>
+            <p className="mt-2 text-[14px] text-muted">Lower is marked here: cheaper, and closer to your starting point.</p>
             {metrics.filter((m) => m.key === "price" || m.key === "distance").map((m) => <MetricBlock key={m.key} m={m} cafes={cafes} />)}
           </section>
         </>

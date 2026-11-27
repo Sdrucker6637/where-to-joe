@@ -2,147 +2,195 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ---------- Where to Joe? design tokens (RGB triplets) ---------- */
+/* ==========================================================================
+   Where to Joe? — the circle's pocket guide.
+   Tokens are RGB triplets so Tailwind can apply alpha (see tailwind.config).
+   Roles:
+     paper ............ warm ivory canvas (the guide's pages)
+     sage ............. the guide's cloth cover: header shell, fields, selection
+     olive ............ the spine: active nav, primary action, footer, tab bar
+     espresso ......... type and the darkest marks
+     caramel .......... secondary marks; provisional ink
+     terracotta ....... a rare warm accent (the "?" in the name, focus)
+     cat-* ............ the six rating categories, and nothing else
+   ========================================================================== */
 :root {
-  /* surfaces */
-  --cream: 251 244 232;        /* #FBF4E8 page */
-  --ivory: 251 244 232;        /* legacy alias of cream */
-  --paper: 255 251 244;        /* #FFFBF4 raised */
-  --stone: 242 230 208;        /* #F2E6D0 soft tan well */
-  --tan: 235 217 188;          /* #EBD9BC */
-  --caramel: 212 162 106;      /* #D4A26A */
-  --crema: 245 228 201;        /* #F5E4C9 caramel wash */
-  --line: 226 208 180;         /* #E2D0B4 warm rule */
+  /* paper */
+  --paper: 246 241 228;          /* #F6F1E4 canvas */
+  --paper-raised: 251 248 240;   /* #FBF8F0 inputs, popovers */
+  --track: 230 224 207;          /* #E6E0CF empty score track */
+  --line: 216 209 189;           /* #D8D1BD hairline on paper */
+
+  /* sage cloth */
+  --sage: 170 186 150;           /* #AABA96 cover field */
+  --sage-wash: 226 231 212;      /* #E2E7D4 section fields */
+  --sage-deep: 110 133 96;       /* #6E8560 rules on sage, map ring */
+
+  /* olive spine */
+  --olive: 67 80 41;             /* #435029 primary (cream text 7.6:1) */
+  --olive-ink: 52 63 31;         /* #343F1F hover/pressed */
 
   /* ink */
-  --espresso: 42 26 18;        /* #2A1A12 */
-  --roast: 90 62 48;           /* #5A3E30 */
-  --muted: 122 96 80;          /* #7A6050 — 4.9:1 on cream */
+  --espresso: 42 31 23;          /* #2A1F17 */
+  --roast: 89 70 54;             /* #594636 secondary text */
+  --muted: 107 97 80;            /* #6B6150 metadata (5.4:1 on paper, 4.9:1 on sage-wash) */
 
-  /* accents */
-  --terracotta: 190 79 39;     /* #BE4F27 fills (white text 4.7:1) */
-  --terracotta-ink: 160 61 26; /* #A03D1A text on cream (5.9:1) */
-  --terracotta-wash: 248 222 205;
-  --ochre: 222 164 58;         /* #DEA43A highlight */
-  --ochre-wash: 248 232 192;
-  --forest: 36 81 61;          /* #24513D */
-  --forest-wash: 222 233 220;
-  --sage: 124 154 106;         /* #7C9A6A */
-  --sage-ink: 36 81 61;        /* legacy → forest */
-  --sage-wash: 222 233 220;    /* legacy → forest wash */
+  /* warm marks */
+  --caramel: 194 149 90;         /* #C2955A */
+  --caramel-ink: 125 88 34;      /* #7D5822 provisional text (5.6:1) */
+  --caramel-wash: 242 228 202;   /* #F2E4CA */
+  --terracotta: 178 94 62;       /* #B25E3E marks only */
+  --terracotta-ink: 143 69 41;   /* #8F4529 text (5.9:1) */
+  --terracotta-wash: 244 223 210;
+  --danger: 158 52 37;
 
-  /* semantics */
-  --clay: 138 96 14;           /* #8A600E provisional ink (5.2:1) */
-  --clay-wash: 248 232 192;
-  --danger: 166 45 32;
+  /* the six categories — reserved for rating data */
+  --cat-coffee: 107 68 48;       /* roast brown */
+  --cat-food: 201 160 75;        /* honey */
+  --cat-atmosphere: 178 94 62;   /* terracotta */
+  --cat-service: 94 139 135;     /* sage teal */
+  --cat-value: 140 122 58;       /* brass */
+  --cat-workability: 63 91 70;   /* fern */
 
-  /* one signature color per rating category */
-  --cat-coffee: 107 52 32;      /* mahogany */
-  --cat-food: 204 145 34;       /* ochre */
-  --cat-atmosphere: 190 79 39;  /* terracotta */
-  --cat-service: 110 140 92;    /* sage */
-  --cat-value: 176 122 64;      /* caramel */
-  --cat-workability: 36 81 61;  /* forest */
+  /* legacy aliases so any untouched markup lands inside the new world */
+  --cream: var(--paper);
+  --ivory: var(--paper);
+  --stone: var(--track);
+  --tan: var(--sage-wash);
+  --crema: var(--sage-wash);
+  --ochre: var(--caramel);
+  --ochre-wash: var(--caramel-wash);
+  --forest: var(--olive);
+  --forest-wash: var(--sage-wash);
+  --sage-ink: var(--olive);
+  --clay: var(--caramel-ink);
+  --clay-wash: var(--caramel-wash);
 
-  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
-  --font-sans: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
+  --font-serif: var(--font-young-serif), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
 
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: light;
 }
 
 @layer base {
-  html { -webkit-text-size-adjust: 100%; }
+  html {
+    -webkit-text-size-adjust: 100%;
+    scrollbar-color: rgb(var(--sage-deep)) rgb(var(--sage-wash));
+  }
   body {
-    @apply bg-cream text-espresso font-sans antialiased;
-    font-size: 15px;
+    @apply bg-paper font-sans text-espresso antialiased;
+    font-size: 16px;
     line-height: 1.5;
-    font-variation-settings: "opsz" 14;
+    font-variation-settings: "wdth" 100;
   }
   h1, h2, h3 {
     @apply font-serif font-normal text-espresso;
     letter-spacing: -0.01em;
+    text-wrap: balance;
   }
-  ::selection { background: rgb(var(--ochre) / 0.45); }
+  p { text-wrap: pretty; }
+  ::selection { background: rgb(var(--sage)); color: rgb(var(--espresso)); }
   :focus-visible {
-    outline: 2px solid rgb(var(--terracotta-ink));
+    outline: 2px solid rgb(var(--terracotta));
     outline-offset: 2px;
   }
+  input, textarea { caret-color: rgb(var(--olive)); }
   button, [role="button"] { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
+  a { text-underline-offset: 3px; }
 }
 
 @layer components {
+  /* Small functional label: column heads, field names. Never above a heading. */
   .label {
-    @apply font-sans text-[11px] font-bold uppercase tracking-label text-muted;
-  }
-  .kicker {
-    @apply font-sans text-[11.5px] font-bold uppercase tracking-label text-terracotta-ink;
+    @apply font-sans text-[12px] font-semibold uppercase text-muted;
+    letter-spacing: 0.06em;
+    font-variation-settings: "wdth" 112;
   }
   .num { font-variant-numeric: tabular-nums lining-nums; }
-  /* Condensed, heavy numerals: ranks and scores read like a scoreboard. */
-  .numeral {
+  /* Score figures: condensed, tabular, sturdy — the guide's columns. */
+  .figure {
     font-family: var(--font-sans);
     font-variant-numeric: tabular-nums lining-nums;
-    font-weight: 800;
-    font-variation-settings: "wdth" 75, "opsz" 96;
-    letter-spacing: -0.03em;
-    line-height: 0.85;
+    font-variation-settings: "wdth" 72;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1;
   }
   .rule { @apply border-t border-line; }
 
+  /* Buttons: square-shouldered, olive spine for the primary action. */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50;
+    @apply inline-flex min-h-[2.5rem] items-center justify-center gap-2 rounded-sm border px-4 text-[15px] font-semibold transition-colors disabled:opacity-60;
+    font-variation-settings: "wdth" 96;
   }
-  .btn-primary { @apply btn border-terracotta bg-terracotta text-paper hover:border-terracotta-ink hover:bg-terracotta-ink; }
-  .btn-dark { @apply btn border-espresso bg-espresso text-cream hover:bg-roast; }
-  .btn-secondary { @apply btn border-espresso/25 bg-paper text-espresso hover:border-espresso; }
-  .btn-ghost { @apply btn border-transparent text-roast hover:bg-stone hover:text-espresso; }
-  .btn-sm { @apply px-3 py-1.5 text-[13px]; }
+  .btn-primary { @apply btn border-olive bg-olive text-paper hover:border-olive-ink hover:bg-olive-ink disabled:hover:bg-olive; }
+  .btn-dark { @apply btn border-espresso bg-espresso text-paper hover:bg-roast; }
+  .btn-secondary { @apply btn border-espresso/30 bg-paper-raised text-espresso hover:border-espresso; }
+  .btn-ghost { @apply btn border-transparent text-roast hover:bg-sage-wash hover:text-espresso; }
+  .btn-sm { @apply min-h-[2.25rem] px-3 text-[14px]; }
 
   .input {
-    @apply w-full rounded border border-espresso/20 bg-paper px-3 py-2 text-sm text-espresso placeholder:text-muted/80 focus:border-terracotta focus:outline-none focus:ring-1 focus:ring-terracotta;
+    @apply w-full rounded-sm border border-espresso/25 bg-paper-raised px-3 py-2 text-[16px] text-espresso placeholder:text-muted focus:border-olive focus:outline-none focus:ring-2 focus:ring-sage;
   }
+  /* Filter toggles: plain text with a box, olive when on. */
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-espresso/20 bg-paper px-3 py-1 text-[13px] font-medium text-roast transition-colors hover:border-espresso;
+    @apply inline-flex min-h-[2.25rem] items-center gap-1.5 rounded-sm border border-espresso/20 bg-paper-raised px-3 text-[14px] font-medium text-roast transition-colors hover:border-espresso;
   }
-  .chip-on { @apply border-espresso bg-espresso text-cream hover:border-espresso; }
-  .card { @apply border border-line bg-paper; }
-  .link { @apply font-medium text-terracotta-ink underline decoration-terracotta/40 underline-offset-2 hover:decoration-terracotta-ink; }
-  .skeleton { @apply animate-pulse bg-stone; }
+  .chip-on { @apply border-olive bg-olive text-paper hover:border-olive; }
+  .card { @apply border border-line bg-paper-raised; }
+  .link { @apply font-semibold text-olive underline decoration-sage-deep decoration-2 hover:text-olive-ink hover:decoration-olive; }
+  .skeleton { @apply animate-pulse bg-track; }
 
-  /* Section mastheads: an oversized serif title over a heavy rule. */
-  .section-title { @apply font-serif text-[44px] leading-[0.95] sm:text-display-sm; }
-  .heavy-rule { @apply border-t-[3px] border-espresso; }
+  .section-title { @apply font-serif text-[28px] leading-[1.05] sm:text-[34px]; }
 }
 
-/* Range sliders: tan track, filled to the value in the category color (--fill, --pct). */
+/* Index tabs: the guide's thumb-index, used for category sorting. The active
+   tab joins the sage field below it like a cut tab in the page edge. */
+.index-tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.index-tabs::-webkit-scrollbar { display: none; }
+.index-tab {
+  @apply inline-flex shrink-0 items-center gap-2 rounded-t-md border border-b-0 border-transparent bg-track px-3.5 pb-2 pt-2.5 text-[14px] font-semibold text-roast transition-colors hover:bg-sage-wash hover:text-espresso;
+  min-height: 2.75rem;
+}
+.index-tab[aria-selected="true"] { @apply border-sage-deep/40 bg-sage-wash text-espresso; }
+
+/* Range sliders: track filled to the value in the category colour (--fill, --pct). */
 input[type="range"].range {
   -webkit-appearance: none;
   appearance: none;
   height: 8px;
-  background: linear-gradient(to right, var(--fill) 0 var(--pct), rgb(var(--tan)) var(--pct) 100%);
-  border-radius: 0;
+  background: linear-gradient(to right, var(--fill) 0 var(--pct), rgb(var(--track)) var(--pct) 100%);
+  border-radius: 1px;
 }
 input[type="range"].range::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 20px; height: 20px; border-radius: 9999px;
-  background: rgb(var(--paper)); border: 3px solid var(--fill);
-  box-shadow: 1px 1px 0 rgb(var(--espresso));
+  width: 22px; height: 22px; border-radius: 9999px;
+  background: rgb(var(--paper-raised)); border: 3px solid var(--fill);
+  box-shadow: 0 1px 3px rgb(var(--espresso) / 0.25);
 }
 input[type="range"].range::-moz-range-thumb {
-  width: 16px; height: 16px; border-radius: 9999px;
-  background: rgb(var(--paper)); border: 3px solid var(--fill);
+  width: 18px; height: 18px; border-radius: 9999px;
+  background: rgb(var(--paper-raised)); border: 3px solid var(--fill);
 }
 
-/* Subtle paper grain for colored bands — inline SVG noise, no asset. */
-.grain {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+/* Unrated score: an empty track crossed through with a fine rule — never a bar. */
+.unrated-track {
+  background:
+    linear-gradient(to top right, transparent calc(50% - 0.5px), rgb(var(--muted) / 0.55) 50%, transparent calc(50% + 0.5px)),
+    rgb(var(--track));
 }
 
-.gm-style .gm-style-iw-c {
-  border-radius: 4px !important;
-  padding: 0 !important;
+.gm-style .gm-style-iw-c { border-radius: 2px !important; padding: 0 !important; }
+
+/* Nearby: a new hand of picks is dealt in, card by card. Starts mostly
+   visible so nothing is ever hidden if the animation doesn't run. */
+@keyframes deal-in {
+  from { opacity: 0.25; transform: translateY(8px) rotate(-0.4deg); }
+  to { opacity: 1; transform: none; }
 }
+.deal-in { animation: deal-in 420ms var(--ease-out) both; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

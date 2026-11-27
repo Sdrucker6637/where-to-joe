@@ -114,8 +114,8 @@ export default function Visits({ cafe }: { cafe: Cafe }) {
 
   return (
     <section aria-labelledby="visits-title">
-      <div className="heavy-rule flex flex-wrap items-end justify-between gap-3 pt-4">
-        <h2 id="visits-title" className="section-title">Visits & <em className="text-terracotta">observations</em></h2>
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-espresso pb-2">
+        <h2 id="visits-title" className="section-title">Visits and notes</h2>
         {!open && (
           <button className="btn-secondary btn-sm" onClick={() => { reset(); setOpen(true); }} data-testid="add-visit">
             <Icon name="plus" size={14} /> Log a visit
@@ -137,7 +137,7 @@ export default function Visits({ cafe }: { cafe: Cafe }) {
           <label className="block">
             <span className="label mb-1 block">Photos</span>
             <input type="file" accept="image/*" multiple onChange={(e) => setFiles(Array.from(e.target.files || []).slice(0, 6))} className="text-sm file:mr-3 file:rounded file:border file:border-line file:bg-ivory file:px-3 file:py-1.5 file:text-sm" />
-            {files.length > 0 && <span className="mt-1 block text-[12.5px] text-muted">{files.length} photo{files.length > 1 ? "s" : ""} will be resized and attached.</span>}
+            {files.length > 0 && <span className="mt-1 block text-[14px] text-muted">{files.length} photo{files.length > 1 ? "s" : ""} will be resized and attached.</span>}
           </label>
           <div className="flex gap-2">
             <button className="btn-primary" disabled={busy}>{busy ? "Saving…" : "Save visit"}</button>
@@ -149,7 +149,7 @@ export default function Visits({ cafe }: { cafe: Cafe }) {
       {visits === null ? (
         <p className="py-6 text-sm text-muted">Loading visits…</p>
       ) : visits.length === 0 && !open ? (
-        <p className="mt-6 bg-crema px-5 py-6 text-[15px] text-roast">No visits logged yet. Record what you noticed — it makes the ratings worth trusting.</p>
+        <p className="mt-6 bg-sage-wash px-5 py-6 text-[16px] text-roast">No visits logged yet. Record what you noticed; it makes the ratings worth trusting.</p>
       ) : (
         <ol className="divide-y-2 divide-espresso/10" data-testid="visit-list">
           {visits.map((v) => {
@@ -157,20 +157,20 @@ export default function Visits({ cafe }: { cafe: Cafe }) {
             return (
               <li key={v.id} className="grid gap-2 py-5 sm:grid-cols-[9rem_1fr]">
                 <div>
-                  <p className="num font-serif text-[26px] leading-none text-terracotta-ink">{fmtDate(v.date)}</p>
+                  <p className="num font-serif text-[22px] leading-none text-olive">{fmtDate(v.date)}</p>
                   <div className="mt-1 flex gap-1">
-                    <button className="text-[12.5px] text-sage-ink underline underline-offset-2" onClick={() => startEdit(v)}>Edit</button>
+                    <button className="min-h-[2.25rem] px-1 text-[14px] font-semibold text-olive underline underline-offset-2" onClick={() => startEdit(v)}>Edit</button>
                     <span className="text-muted">·</span>
-                    <button className="text-[12.5px] text-muted underline underline-offset-2 hover:text-danger" onClick={() => removeVisit(v)}>Delete</button>
+                    <button className="min-h-[2.25rem] px-1 text-[14px] text-muted underline underline-offset-2 hover:text-danger" onClick={() => removeVisit(v)}>Delete</button>
                   </div>
                 </div>
                 <div className="space-y-2 text-[14.5px]">
                   {v.notes && <p>{v.notes}</p>}
                   {v.observations && (
-                    <p className="border-l-4 border-ochre pl-4 font-serif text-[22px] italic leading-snug text-espresso">“{v.observations}”</p>
+                    <p className="bg-sage-wash px-4 py-3 font-serif text-[19px] leading-snug text-espresso">&ldquo;{v.observations}&rdquo;</p>
                   )}
                   {v.reasonsToReturn && (
-                    <p><span className="mr-2 rounded-full bg-forest px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-label text-cream">Return for</span>{v.reasonsToReturn}</p>
+                    <p><span className="mr-2 font-semibold text-olive">Worth returning for:</span>{v.reasonsToReturn}</p>
                   )}
                   {vp.length > 0 && (
                     <div className="flex flex-wrap gap-2 pt-1">

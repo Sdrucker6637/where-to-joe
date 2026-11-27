@@ -76,7 +76,8 @@ await test("empty journal shows an empty state, then sample data loads", async (
 await test("leaderboard separates definitive, provisional and unranked cafes", async () => {
   eq(await page.locator('[data-testid="board-definitive"] [data-testid="leaderboard-row"]').count(), 6, "definitive rows");
   eq(await page.locator('[data-testid="board-provisional"] [data-testid="leaderboard-row"]').count(), 2, "provisional rows");
-  expect((await page.locator('[data-testid="unranked-note"]').innerText()).startsWith("2 cafes"), "unranked note");
+  const unranked = await page.locator('[data-testid="unranked-note"]').innerText();
+  expect(unranked.includes("Night Owl Espresso") && unranked.includes("Pier 57 Kiosk"), "unranked note lists the two unranked cafes");
   const first = await page.locator('[data-testid="board-definitive"] h3').first().innerText();
   eq(first, "Linden & Lamp", "No. 1");
   await shot("01-rankings");

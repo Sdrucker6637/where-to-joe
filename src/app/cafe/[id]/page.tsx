@@ -6,7 +6,8 @@ import { useEffect, useMemo, useState } from "react";
 import CafeImage from "@/components/CafeImage";
 import { CompareToggle, SaveButton } from "@/components/CafeActions";
 import Icon from "@/components/Icon";
-import { CategoryDot, ScoreBar, StatusTag } from "@/components/Score";
+import { RankTab } from "@/components/LeaderboardRow";
+import { CategoryDot, OverallMark, ScoreBar, ScoreStrip, StatusTag } from "@/components/Score";
 import { LoadingRows, NotFoundCafe } from "@/components/States";
 import Visits from "@/components/Visits";
 import { useCafes } from "@/lib/cafes-context";
@@ -17,6 +18,13 @@ import { standingOf } from "@/lib/ranking";
 import { fmtScore, MIN_CATEGORIES_PROVISIONAL, MIN_WORK_SUBS_FOR_CATEGORY } from "@/lib/scoring";
 import { PRIMARY_CATEGORIES, WORK_SUBCATEGORIES } from "@/lib/types";
 import { useDocTitle } from "@/lib/useDocTitle";
+
+/** Today's line from Google's weekday descriptions ("Monday: 7:00 AM – 6:00 PM"). */
+function todaysHours(lines: string[]): string | null {
+  const day = new Date().toLocaleDateString("en-US", { weekday: "long" });
+  const line = lines.find((l) => l.startsWith(day));
+  return line ? line.slice(day.length + 1).trim() : null;
+}
 
 export default function CafePage({ params }: { params: { id: string } }) {
   const { byId, leaderboard, loading, refreshGoogle, remove, verdictOf, setClassOverride } = useCafes();
@@ -37,7 +45,7 @@ export default function CafePage({ params }: { params: { id: string } }) {
 
   const standing = useMemo(() => (s ? standingOf(s.cafe.id, leaderboard) : null), [s, leaderboard]);
 
-  if (loading) return <div className="mx-auto max-w-page px-6 py-12"><LoadingRows rows={3} /></div>;
+  if (loading) return <div className="mx-auto max-w-page px-4 py-12 sm:px-6"><LoadingRows rows={3} /></div>;
   if (!s) return <NotFoundCafe />;
 
   const { score } = s;
@@ -47,9 +55,16 @@ export default function CafePage({ params }: { params: { id: string } }) {
   const photos = g?.photos || [];
   const photo = photos[photoIdx];
   const verdict = verdictOf(c);
+  const today = g ? todaysHours(g.openingHours) : null;
+  const directions =
+    c.lat !== null && c.lng !== null
+      ? `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}${c.placeId ? `&destination_place_id=${encodeURIComponent(c.placeId)}` : ""}`
+      : c.address
+        ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(c.address)}`
+        : null;
 
   async function del() {
-    if (!confirm(`Remove ${c.name} from the journal? Ratings, visits and photos will be deleted for everyone.`)) return;
+    if (!confirm(`Remove ${c.name} from the guide? Ratings, visits and photos will be deleted for everyone.`)) return;
     await remove(c.id);
     router.push("/");
   }
@@ -57,204 +72,205 @@ export default function CafePage({ params }: { params: { id: string } }) {
   return (
     <article>
       {!verdict.isCafe && (
-        <div className="border-b-2 border-espresso bg-clay-wash/70" role="status" data-testid="not-cafe-banner">
-          <p className="mx-auto max-w-page px-4 py-2.5 text-[13.5px] text-espresso sm:px-6">
-            <b className="font-bold">Not counted as a cafe</b> — {verdict.reason.charAt(0).toLowerCase() + verdict.reason.slice(1)}. It&apos;s left out of Rankings, Discover, Nearby and Saved.{" "}
-            <button className="font-semibold text-terracotta-ink underline underline-offset-2" onClick={() => setClassOverride(c.id, verdict.source === "override" ? null : "cafe")} data-testid="count-as-cafe">
-              {verdict.source === "override" ? "Undo" : "It is a cafe — include it"}
+        <div className="border-b border-caramel/50 bg-caramel-wash" role="status" data-testid="not-cafe-banner">
+          <p className="mx-auto max-w-page px-4 py-2.5 text-[15px] text-espresso sm:px-6">
+            <b className="font-semibold">Not counted as a cafe:</b> {verdict.reason.charAt(0).toLowerCase() + verdict.reason.slice(1)}. It&apos;s left out of Rankings, Discover, Nearby and Saved.{" "}
+            <button className="font-semibold text-olive underline underline-offset-2" onClick={() => setClassOverride(c.id, verdict.source === "override" ? null : "cafe")} data-testid="count-as-cafe">
+              {verdict.source === "override" ? "Undo" : "It is a cafe, include it"}
             </button>
           </p>
         </div>
       )}
-      {/* ---------- Spread header ---------- */}
-      <header className="border-b-2 border-espresso bg-crema">
+
+      {/* ---------- The entry: name, how to get there, the score ---------- */}
+      <header className="border-b border-line">
         <div className="mx-auto max-w-page px-4 sm:px-6">
-          <nav className="flex items-center justify-between pt-5 text-[13px]" aria-label="Breadcrumb">
-            <Link href="/" className="inline-flex items-center gap-1 font-semibold text-roast hover:text-terracotta-ink"><Icon name="arrowLeft" size={14} /> Rankings</Link>
-            <span className="kicker">
+          <nav className="flex items-center justify-between gap-3 pt-4 text-[15px]" aria-label="Breadcrumb">
+            <Link href="/" className="inline-flex min-h-[2.5rem] items-center gap-1 font-semibold text-roast hover:text-olive"><Icon name="arrowLeft" size={15} /> Rankings</Link>
+            <span className="text-muted">
               {standing
                 ? standing.tier === "definitive"
-                  ? `No. ${standing.rank} of ${standing.of} · Leaderboard`
+                  ? `No. ${standing.rank} of ${standing.of} in the guide`
                   : `Provisional No. ${standing.rank} of ${standing.of}`
-                : "Not yet ranked"}
+                : "Not ranked yet"}
             </span>
           </nav>
-          <div className="grid gap-8 pb-10 pt-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-            <figure className="relative">
-              <CafeImage cafe={c} photoName={photo?.name ?? null} width={1000} className="aspect-[4/3] w-full border-2 border-espresso" />
+
+          <div className="grid gap-6 pb-8 pt-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12 lg:pb-12">
+            <div className="flex flex-col lg:order-1">
+              <h1 className="font-serif text-[38px] leading-[1.02] sm:text-display" data-testid="cafe-name">{c.name}</h1>
+              <p className="mt-2 text-[17px] text-roast">{[c.neighborhood, c.city].filter(Boolean).join(", ") || "Location not set"}</p>
+              {c.address && <p className="text-[15px] text-muted">{c.address}</p>}
+
+              {/* Getting there: the first thing someone on the street needs. */}
+              <div className="mt-5 border-y border-sage-deep/30 bg-sage-wash px-4 py-3" data-testid="getting-there">
+                <p className="num flex flex-wrap items-center gap-x-4 gap-y-1 text-[16px]">
+                  <span className="inline-flex items-center gap-1.5 font-semibold"><Icon name="walk" size={17} className="text-olive" />{d !== null ? <>{fmtDistance(d)}{fmtWalk(d) && <span className="font-normal text-roast"> · {fmtWalk(d)}</span>}</> : "Distance unknown"}</span>
+                  {c.priceLevel !== null && <span><span className="text-muted">Price</span> <b className="font-semibold">{priceLabel(c.priceLevel)}</b></span>}
+                  {today && <span className="inline-flex items-center gap-1.5"><Icon name="clock" size={16} className="text-olive" /><span><span className="text-muted">Today</span> {today}</span></span>}
+                </p>
+                <p className="mt-0.5 text-[13px] text-muted">From {location.label}{d !== null ? ", walking time estimated" : ""}.</p>
+              </div>
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                {directions && (
+                  <a href={directions} target="_blank" rel="noreferrer" className="btn-primary" data-testid="directions">
+                    <Icon name="pin" size={16} /> Directions
+                  </a>
+                )}
+                <Link href={`/cafe/${c.id}/rate`} className="btn-secondary" data-testid="edit-ratings"><Icon name="edit" size={15} /> {score.ratedCount ? "Edit ratings" : "Rate this cafe"}</Link>
+                <SaveButton cafe={c} variant="full" />
+                <CompareToggle cafe={c} variant="full" />
+              </div>
+
+              <div className="mt-8 flex flex-wrap items-end gap-5">
+                <OverallMark value={score.overall} status={score.status} size="lg" testId="overall-score" />
+                <div className="max-w-[18rem] pb-1">
+                  <StatusTag status={score.status} rated={score.ratedCount} total={score.total} workRated={score.workability.ratedCount} />
+                  <p className="mt-2 text-[15px] leading-snug text-roast">
+                    {score.status === "definitive" && "The mean of all six categories, equally weighted."}
+                    {score.status === "provisional" && `The mean of ${score.ratedCount} rated categories. Provisional until all six, and every workability detail, are rated.`}
+                    {score.status === "insufficient" && `Needs at least ${MIN_CATEGORIES_PROVISIONAL} rated categories before an overall score is published.`}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-6 max-w-xl"><ScoreStrip categories={score.categories} workIncomplete={!score.workability.complete} /></div>
+            </div>
+
+            <figure className="relative lg:order-2">
+              <CafeImage cafe={c} photoName={photo?.name ?? null} width={1000} className="aspect-[4/3] w-full" />
               {standing && (
-                <span className={`numeral absolute -left-2 -top-3 px-3 pb-1 pt-2 text-[64px] sm:-left-4 ${standing.tier === "definitive" ? "bg-terracotta text-cream" : "bg-ochre text-espresso"}`} aria-hidden="true">
-                  {standing.rank}
-                </span>
+                <span className="absolute left-0 top-4"><RankTab rank={standing.rank} provisional={standing.tier === "provisional"} size="lg" /></span>
               )}
               {photos.length > 1 && (
                 <div className="mt-2 flex gap-2 overflow-x-auto" aria-label="More photos">
                   {photos.map((p, i) => (
-                    <button key={p.name} onClick={() => setPhotoIdx(i)} aria-label={`Photo ${i + 1}`} aria-pressed={i === photoIdx} className={`shrink-0 ${i === photoIdx ? "ring-2 ring-terracotta ring-offset-1" : "opacity-80 hover:opacity-100"}`}>
+                    <button key={p.name} onClick={() => setPhotoIdx(i)} aria-label={`Photo ${i + 1}`} aria-pressed={i === photoIdx} className={`shrink-0 ${i === photoIdx ? "ring-2 ring-olive ring-offset-2 ring-offset-paper" : "opacity-75 hover:opacity-100"}`}>
                       <CafeImage cafe={c} photoName={p.name} width={160} className="h-12 w-16" />
                     </button>
                   ))}
                 </div>
               )}
               {photo && photo.attributions.length > 0 && (
-                <figcaption className="mt-1 text-[11.5px] text-muted">
+                <figcaption className="mt-1.5 text-[13px] text-muted">
                   Photo: {photo.attributions.map((a, i) => (
                     <span key={i}>{i > 0 && ", "}{a.uri ? <a className="underline" href={a.uri} target="_blank" rel="noreferrer">{a.displayName}</a> : a.displayName}</span>
-                  ))} via Google
+                  ))}, via Google
                 </figcaption>
               )}
             </figure>
-
-            <div className="flex flex-col">
-              <h1 className="font-serif text-[58px] leading-[0.88] tracking-[-0.02em] sm:text-display-lg" data-testid="cafe-name">{c.name}</h1>
-              <p className="mt-3 text-[17px] font-semibold text-roast">{[c.neighborhood, c.city].filter(Boolean).join(", ")}</p>
-              {c.address && <p className="text-[14px] text-muted">{c.address}</p>}
-              {c.tags.length > 0 && (
-                <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Characteristics">
-                  {c.tags.map((t) => <li key={t} className="rounded-full border border-espresso/20 bg-paper px-2.5 py-0.5 text-[12.5px] font-medium text-roast">{t}</li>)}
-                </ul>
-              )}
-
-              <div className="mt-6 flex flex-wrap items-end gap-5">
-                <div className={`flex flex-col px-5 pb-4 pt-3 ${score.status === "definitive" ? "bg-espresso text-cream" : score.status === "provisional" ? "bg-ochre text-espresso" : "bg-stone text-muted"}`}>
-                  <span className={`text-[11px] font-bold uppercase tracking-label ${score.status === "definitive" ? "text-ochre" : ""}`}>Overall</span>
-                  <span className="numeral text-[104px]" data-testid="overall-score">{fmtScore(score.overall)}</span>
-                </div>
-                <div className="max-w-[17rem] pb-1">
-                  <StatusTag status={score.status} rated={score.ratedCount} total={score.total} workRated={score.workability.ratedCount} />
-                  <p className="mt-2 text-[13px] leading-snug text-roast">
-                    {score.status === "definitive" && "Mean of all six categories, equally weighted."}
-                    {score.status === "provisional" && `Mean of the ${score.ratedCount} rated categories. Provisional until all six — and every workability detail — are rated.`}
-                    {score.status === "insufficient" && `Needs at least ${MIN_CATEGORIES_PROVISIONAL} rated categories before an overall score is published.`}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-6 flex flex-wrap gap-2">
-                <Link href={`/cafe/${c.id}/rate`} className="btn-primary btn-sm" data-testid="edit-ratings"><Icon name="edit" size={14} /> {score.ratedCount ? "Edit ratings" : "Rate this cafe"}</Link>
-                <SaveButton cafe={c} variant="full" />
-                <CompareToggle cafe={c} variant="full" />
-                {g?.mapsUri && <a href={g.mapsUri} target="_blank" rel="noreferrer" className="btn-ghost btn-sm">Google Maps <Icon name="external" size={13} /></a>}
-              </div>
-              {verdict.isCafe && (
-                <p className="mt-4 text-[12.5px] text-muted" data-testid="cafe-classification">
-                  {verdict.reason}.{" "}
-                  <button className="font-semibold text-terracotta-ink underline underline-offset-2" onClick={() => setClassOverride(c.id, verdict.source === "override" ? null : "not_cafe")} data-testid="toggle-not-cafe">
-                    {verdict.source === "override" ? "Use automatic classification" : "Not a cafe? Exclude it"}
-                  </button>
-                </p>
-              )}
-            </div>
           </div>
         </div>
       </header>
 
-      {/* ---------- The ratings: one tile per category ---------- */}
-      <section aria-labelledby="ratings-title" className="mx-auto max-w-page px-4 py-12 sm:px-6">
-        <div className="heavy-rule flex flex-wrap items-end justify-between gap-3 pt-4">
-          <h2 id="ratings-title" className="section-title">The <em className="text-terracotta">ratings</em></h2>
-          <span className="text-[13px] font-bold uppercase tracking-label text-muted"><span className="numeral mr-1 text-[40px] text-espresso">{score.ratedCount}/6</span> categories rated</span>
+      {/* ---------- The six measures ---------- */}
+      <section aria-labelledby="ratings-title" className="mx-auto max-w-page px-4 py-10 sm:px-6 sm:py-14">
+        <div className="flex flex-wrap items-baseline justify-between gap-3 border-b-2 border-espresso pb-2">
+          <h2 id="ratings-title" className="section-title">The six measures</h2>
+          <span className="text-[15px] text-muted"><span className="figure mr-1 text-[22px] text-espresso">{score.ratedCount} of 6</span> rated</span>
         </div>
-        <ul className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3" data-testid="category-bars">
+        <ul className="mt-2 grid gap-x-12 md:grid-cols-2" data-testid="category-bars">
           {PRIMARY_CATEGORIES.map((k) => {
             const v = k === "workability" ? (score.workability.countsAsCategory ? score.workability.score : null) : score.categories[k];
             const rated = v !== null;
             const partial = k === "workability" && score.workability.ratedCount > 0 && !score.workability.complete;
             return (
-              <li key={k} className="relative border-2 border-espresso bg-paper">
-                <div className="h-2" style={{ background: catColor(k) }} aria-hidden="true" />
-                <div className="p-4">
-                  <p className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-label text-roast"><CategoryDot k={k} /> {CATEGORY_META[k].label}</p>
-                  <p className={`numeral mt-2 text-[64px] sm:text-[76px] ${rated ? "" : "text-muted"}`} aria-label={`${CATEGORY_META[k].label}: ${rated ? fmtScore(v) : "not rated"}`}>{rated ? fmtScore(v) : "—"}</p>
-                  <div className="mt-2 h-2 bg-stone" aria-hidden="true">
-                    {rated && <div className="h-full" style={{ width: `${(v! / 10) * 100}%`, background: catColor(k) }} />}
-                  </div>
-                  <p className="mt-2 text-[12.5px] text-muted">
-                    {!rated && !partial && "Not rated yet"}
+              <li key={k} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 border-b border-line py-4">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2 font-serif text-[21px] leading-tight"><CategoryDot k={k} size={11} /> {CATEGORY_META[k].label}</p>
+                  <p className="mt-1 text-[14px] text-muted">
+                    {!rated && !partial && "Not rated yet."}
                     {rated && !partial && CATEGORY_META[k].blurb}
                     {partial && (
-                      <span className="font-semibold text-clay">
-                        {score.workability.ratedCount}/6 details rated{score.workability.countsAsCategory ? " — incomplete" : ` — needs ${MIN_WORK_SUBS_FOR_CATEGORY} to count`}
+                      <span className="font-semibold text-caramel-ink">
+                        {score.workability.ratedCount} of 6 details rated{score.workability.countsAsCategory ? ", incomplete" : `; needs ${MIN_WORK_SUBS_FOR_CATEGORY} to count`}
                       </span>
                     )}
                   </p>
+                  <div className={`mt-2.5 h-2 rounded-[1px] ${rated ? "bg-track" : "unrated-track"}`} aria-hidden="true">
+                    {rated && <div className="h-full rounded-[1px]" style={{ width: `${(v! / 10) * 100}%`, background: catColor(k) }} />}
+                  </div>
                 </div>
+                <p className={`figure text-[40px] ${rated ? "" : "text-muted"}`} aria-label={`${CATEGORY_META[k].label}: ${rated ? fmtScore(v) : "not rated"}`}>{rated ? fmtScore(v) : "—"}</p>
               </li>
             );
           })}
         </ul>
       </section>
 
-      {/* ---------- Workability: forest band ---------- */}
-      <section aria-labelledby="work-title" className="grain border-y-2 border-espresso bg-forest text-cream">
-        <div className="mx-auto grid max-w-page gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+      {/* ---------- Workability: the laptop test, on the olive spine ---------- */}
+      <section aria-labelledby="work-title" className="bg-olive text-paper">
+        <div className="mx-auto grid max-w-page gap-8 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-12">
           <div>
-            <p className="text-[11.5px] font-bold uppercase tracking-label text-ochre">The laptop test</p>
-            <h2 id="work-title" className="font-serif text-[56px] leading-[0.9] !text-cream sm:text-display-md">Work<em>ability</em></h2>
-            <p className="numeral mt-4 text-[120px] text-ochre" data-testid="workability-score">
+            <h2 id="work-title" className="font-serif text-[30px] leading-tight !text-paper sm:text-[38px]">The laptop test</h2>
+            <p className="figure mt-3 text-[88px] text-sage" data-testid="workability-score">
               {fmtScore(score.workability.score)}
-              {score.workability.score !== null && !score.workability.complete && <span className="ml-2 align-middle font-sans text-[14px] font-bold uppercase tracking-label text-ochre-wash">incomplete</span>}
+              {score.workability.score !== null && !score.workability.complete && <span className="ml-3 align-middle font-sans text-[15px] font-semibold text-caramel">incomplete</span>}
             </p>
-            <p className="mt-3 max-w-sm text-[14px] text-cream/80">Mean of six equally weighted details — every one rated by hand, never inferred from reviews.</p>
+            <p className="mt-3 max-w-sm text-[15px] text-paper/85">Workability is the mean of six equally weighted details, each rated by hand and never inferred from reviews.</p>
           </div>
-          <div className="bg-paper px-5 py-3 text-espresso" data-testid="work-bars">
+          <div className="rounded-sm bg-paper px-5 py-3 text-espresso" data-testid="work-bars">
             {WORK_SUBCATEGORIES.map((k) => (
-              <ScoreBar key={k} label={WORK_META[k].label} value={c.workability[k].score} note={c.workability[k].note} color="rgb(var(--forest))" />
+              <ScoreBar key={k} label={WORK_META[k].label} value={c.workability[k].score} note={c.workability[k].note} color="rgb(var(--cat-workability))" />
             ))}
           </div>
         </div>
       </section>
 
-      <div className="mx-auto grid max-w-page gap-12 px-4 py-14 sm:px-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="mx-auto grid max-w-page gap-12 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-12">
           <Visits cafe={c} />
         </div>
 
-        {/* Practical details */}
         <aside className="space-y-8">
-          <section className="grain border-2 border-espresso bg-tan p-5" aria-labelledby="info-title">
-            <h2 id="info-title" className="mb-3 font-serif text-[34px] leading-none">The practical <em>bits</em></h2>
-            <dl className="space-y-3 text-[14px]">
-              <div className="flex justify-between gap-3"><dt className="text-muted">Price</dt><dd className="font-medium">{priceLabel(c.priceLevel)}</dd></div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted">From {location.label}</dt>
-                <dd className="num text-right font-medium">{fmtDistance(d)}{d !== null && fmtWalk(d) && <span className="block text-[12px] font-normal text-muted">{fmtWalk(d)} (est.)</span>}</dd>
-              </div>
-              {g?.phone && <div className="flex justify-between gap-3"><dt className="text-muted">Phone</dt><dd><a className="link" href={`tel:${g.phone.replace(/[^+\d]/g, "")}`}>{g.phone}</a></dd></div>}
-              {g?.website && <div className="flex justify-between gap-3"><dt className="text-muted">Website</dt><dd className="truncate"><a className="link" href={g.website} target="_blank" rel="noreferrer">{g.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</a></dd></div>}
+          <section aria-labelledby="info-title">
+            <h2 id="info-title" className="mb-2 border-b-2 border-espresso pb-2 font-serif text-[24px] leading-none">Details</h2>
+            <dl className="divide-y divide-line text-[15px]">
+              <div className="flex justify-between gap-3 py-2"><dt className="text-muted">Price</dt><dd className="font-medium">{priceLabel(c.priceLevel)}</dd></div>
+              {g?.phone && <div className="flex justify-between gap-3 py-2"><dt className="text-muted">Phone</dt><dd><a className="link" href={`tel:${g.phone.replace(/[^+\d]/g, "")}`}>{g.phone}</a></dd></div>}
+              {g?.website && <div className="flex justify-between gap-3 py-2"><dt className="text-muted">Website</dt><dd className="truncate"><a className="link" href={g.website} target="_blank" rel="noreferrer">{g.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</a></dd></div>}
+              {g?.mapsUri && <div className="flex justify-between gap-3 py-2"><dt className="text-muted">Map</dt><dd><a className="link" href={g.mapsUri} target="_blank" rel="noreferrer">Google Maps</a></dd></div>}
             </dl>
             {g && g.openingHours.length > 0 && (
-              <div className="mt-4 border-t-2 border-espresso/20 pt-3">
-                <p className="label mb-1.5 flex items-center gap-1"><Icon name="clock" size={13} /> Hours</p>
-                <ul className="num space-y-0.5 text-[13px] text-roast">
+              <div className="mt-3">
+                <p className="mb-1 flex items-center gap-1.5 text-[15px] font-semibold"><Icon name="clock" size={15} className="text-olive" /> Hours</p>
+                <ul className="num space-y-0.5 text-[14px] text-roast">
                   {g.openingHours.map((h) => <li key={h}>{h}</li>)}
                 </ul>
               </div>
             )}
-            {gErr && <p className="mt-3 text-[12.5px] text-danger" role="alert">Google details: {gErr}</p>}
-            {!c.placeId && <p className="mt-3 text-[12.5px] text-muted">Added by hand — not linked to Google Places.</p>}
+            {gErr && <p className="mt-3 text-[14px] text-danger" role="alert">Couldn&apos;t refresh details from Google. Hours and contact info may be out of date.</p>}
+            {!c.placeId && <p className="mt-3 text-[14px] text-muted">Added by hand, not linked to Google Places.</p>}
           </section>
 
           {g && (
-            <section className="border-2 border-dashed border-espresso/40 p-5" aria-labelledby="google-title">
-              <h2 id="google-title" className="kicker mb-1">Google says</h2>
-              <p className="text-[12.5px] text-muted">Kept separate from {"Where to Joe?"} scores.</p>
+            <section className="border border-dashed border-espresso/30 p-4" aria-labelledby="google-title">
+              <h2 id="google-title" className="text-[15px] font-semibold text-espresso">What Google says</h2>
+              <p className="text-[13px] text-muted">Kept separate from {"Where to Joe?"} scores.</p>
               {g.rating !== null ? (
-                <p className="mt-2"><span className="numeral text-[52px]">{g.rating.toFixed(1)}</span><span className="text-muted"> / 5</span>
-                  {g.userRatingCount !== null && <span className="num ml-2 text-[13px] text-muted">{g.userRatingCount.toLocaleString()} reviews</span>}
+                <p className="mt-2"><span className="figure text-[40px]">{g.rating.toFixed(1)}</span><span className="text-muted"> / 5</span>
+                  {g.userRatingCount !== null && <span className="num ml-2 text-[14px] text-muted">{g.userRatingCount.toLocaleString()} reviews</span>}
                 </p>
               ) : (
-                <p className="mt-2 text-sm text-muted">No Google rating.</p>
+                <p className="mt-2 text-[15px] text-muted">No Google rating.</p>
               )}
-              {g.editorialSummary && <p className="mt-3 font-serif text-[15px] italic text-roast">“{g.editorialSummary}”</p>}
+              {g.editorialSummary && <p className="mt-3 font-serif text-[16px] text-roast">&ldquo;{g.editorialSummary}&rdquo;</p>}
               {g.businessStatus && g.businessStatus !== "OPERATIONAL" && (
-                <p className="mt-3 text-[13px] text-clay">Google lists this place as {g.businessStatus.replace(/_/g, " ").toLowerCase()}.</p>
+                <p className="mt-3 text-[14px] text-caramel-ink">Google lists this place as {g.businessStatus.replace(/_/g, " ").toLowerCase()}.</p>
               )}
             </section>
           )}
 
-          <section className="text-[13px]">
-            <button onClick={del} className="inline-flex items-center gap-1 text-muted hover:text-danger"><Icon name="trash" size={14} /> Remove from journal</button>
+          <section className="space-y-2 text-[14px]">
+            {verdict.isCafe && (
+              <p className="text-muted" data-testid="cafe-classification">
+                {verdict.reason}.{" "}
+                <button className="font-semibold text-olive underline underline-offset-2" onClick={() => setClassOverride(c.id, verdict.source === "override" ? null : "not_cafe")} data-testid="toggle-not-cafe">
+                  {verdict.source === "override" ? "Use automatic classification" : "Not a cafe? Exclude it"}
+                </button>
+              </p>
+            )}
+            <button onClick={del} className="inline-flex min-h-[2.25rem] items-center gap-1.5 text-muted hover:text-danger"><Icon name="trash" size={15} /> Remove from the guide</button>
           </section>
         </aside>
       </div>

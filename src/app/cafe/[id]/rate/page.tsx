@@ -14,6 +14,7 @@ import type { CafePatch } from "@/lib/data/store";
 import { fmtScore, MIN_WORK_SUBS_FOR_CATEGORY, scoreCafe } from "@/lib/scoring";
 import { DIRECT_CATEGORIES, WORK_SUBCATEGORIES, type Cafe } from "@/lib/types";
 import { useDocTitle } from "@/lib/useDocTitle";
+import { useMedia } from "@/lib/useMedia";
 
 type Draft = Pick<Cafe, "ratings" | "workability" | "tags" | "neighborhood" | "city" | "address" | "priceLevel">;
 
@@ -49,6 +50,7 @@ export default function RatePage({ params }: { params: { id: string } }) {
   const [tagText, setTagText] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const wide = useMedia("(min-width: 1024px)");
   useDocTitle(s ? `Rate ${s.cafe.name}` : "Rate");
 
   useEffect(() => {
@@ -107,20 +109,19 @@ export default function RatePage({ params }: { params: { id: string } }) {
   return (
     <div>
       <PageHeader
-        kicker="Rating sheet"
-        tone="crema"
-        title={<>{c.name}</>}
-        intro={<>Score what you&apos;ve actually experienced, 0–10. Leave anything you haven&apos;t tried as <em>Not rated</em> — missing scores are never counted as zero.</>}
+        tone="sage"
+        title={<>Rating {c.name}</>}
+        intro={<>Score what you&apos;ve actually experienced, 0 to 10. Leave anything you haven&apos;t tried as Not rated; missing scores never count as zero.</>}
       >
-        <Link href={`/cafe/${c.id}`} className="inline-flex items-center gap-1 text-[13px] font-semibold text-roast hover:text-terracotta-ink"><Icon name="arrowLeft" size={14} /> Back to {c.name}</Link>
+        <Link href={`/cafe/${c.id}`} className="inline-flex min-h-[2.5rem] items-center gap-1 text-[15px] font-semibold text-roast hover:text-olive"><Icon name="arrowLeft" size={15} /> Back to {c.name}</Link>
       </PageHeader>
       <div className="mx-auto max-w-page px-4 sm:px-6">
 
-      <div className="grid gap-10 py-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="grid gap-10 py-8 pb-28 lg:grid-cols-[minmax(0,1fr)_18rem] lg:pb-12">
         <div className="space-y-10">
           <section aria-labelledby="primary-h">
-            <h2 id="primary-h" className="section-title">Primary <em className="text-terracotta">categories</em></h2>
-            <div className="mt-4 space-y-3">
+            <h2 id="primary-h" className="section-title border-b-2 border-espresso pb-2">The five direct measures</h2>
+            <div className="divide-y divide-line">
               {DIRECT_CATEGORIES.map((k) => (
                 <ScoreInput key={k} label={CATEGORY_META[k].label} hint={CATEGORY_META[k].blurb} value={draft.ratings[k]} onChange={(v) => setRating(k, v)} testId={`rate-${k}`} color={catColor(k)} />
               ))}
@@ -128,21 +129,21 @@ export default function RatePage({ params }: { params: { id: string } }) {
           </section>
 
           <section aria-labelledby="work-h">
-            <div className="flex items-baseline justify-between">
-              <h2 id="work-h" className="section-title">Workability <em className="text-forest">details</em></h2>
-              <span className="text-[12px] font-bold uppercase tracking-label text-muted"><span className="numeral mr-1 text-[34px] text-forest">{preview.workability.ratedCount}/6</span> rated</span>
+            <div className="flex items-baseline justify-between border-b-2 border-espresso pb-2">
+              <h2 id="work-h" className="section-title">Workability, in six details</h2>
+              <span className="text-[15px] text-muted"><span className="figure mr-1 text-[22px] text-espresso">{preview.workability.ratedCount} of 6</span> rated</span>
             </div>
-            <p className="text-[13px] text-muted">
-              The sixth category: the mean of these six. Rate only what you've verified — Wi-Fi, outlets, seating and noise are never assumed from reviews.
+            <p className="mt-2 text-[15px] text-muted">
+              The sixth category is the mean of these six. Rate only what you&apos;ve verified: Wi-Fi, outlets, seating and noise are never assumed from reviews.
               It counts toward the overall score once {MIN_WORK_SUBS_FOR_CATEGORY} details are rated.
             </p>
             <div className="mt-4 space-y-3">
               {WORK_SUBCATEGORIES.map((k) => (
-                <div key={k} className="bg-forest-wash/60 pb-3 pr-3">
-                  <ScoreInput label={WORK_META[k].label} hint={WORK_META[k].hint} value={draft.workability[k].score} onChange={(v) => setWork(k, { score: v })} testId={`work-${k}`} color="rgb(var(--forest))" />
-                  <label className="block pl-5">
+                <div key={k} className="rounded-sm bg-sage-wash px-4 pb-4">
+                  <ScoreInput label={WORK_META[k].label} hint={WORK_META[k].hint} value={draft.workability[k].score} onChange={(v) => setWork(k, { score: v })} testId={`work-${k}`} color="rgb(var(--cat-workability))" />
+                  <label className="block">
                     <span className="sr-only">{WORK_META[k].label} note</span>
-                    <input className="input !py-1.5 text-[13px]" placeholder={WORK_META[k].placeholder} value={draft.workability[k].note} maxLength={280} onChange={(e) => setWork(k, { note: e.target.value })} />
+                    <input className="input !py-2 !text-[15px]" placeholder={WORK_META[k].placeholder} value={draft.workability[k].note} maxLength={280} onChange={(e) => setWork(k, { note: e.target.value })} />
                   </label>
                 </div>
               ))}
@@ -150,14 +151,14 @@ export default function RatePage({ params }: { params: { id: string } }) {
           </section>
 
           <section aria-labelledby="about-h" className="space-y-4">
-            <h2 id="about-h" className="section-title">About the <em className="text-terracotta">place</em></h2>
+            <h2 id="about-h" className="section-title border-b-2 border-espresso pb-2">About the place</h2>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="sm:col-span-2"><span className="label mb-1 block">Address</span><input className="input" value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} /></label>
-              <label><span className="label mb-1 block">Neighborhood</span><input className="input" value={draft.neighborhood} onChange={(e) => setDraft({ ...draft, neighborhood: e.target.value })} /></label>
-              <label><span className="label mb-1 block">City</span><input className="input" value={draft.city} onChange={(e) => setDraft({ ...draft, city: e.target.value })} /></label>
+              <label className="sm:col-span-2"><span className="mb-1 block text-[14px] font-semibold text-espresso">Address</span><input className="input" value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} /></label>
+              <label><span className="mb-1 block text-[14px] font-semibold text-espresso">Neighborhood</span><input className="input" value={draft.neighborhood} onChange={(e) => setDraft({ ...draft, neighborhood: e.target.value })} /></label>
+              <label><span className="mb-1 block text-[14px] font-semibold text-espresso">City</span><input className="input" value={draft.city} onChange={(e) => setDraft({ ...draft, city: e.target.value })} /></label>
             </div>
             <fieldset>
-              <legend className="label mb-2">Price</legend>
+              <legend className="mb-2 text-[14px] font-semibold text-espresso">Price</legend>
               <div className="flex flex-wrap gap-1.5">
                 {[null, 1, 2, 3, 4].map((p) => (
                   <button type="button" key={String(p)} className={`chip ${draft.priceLevel === p ? "chip-on" : ""}`} aria-pressed={draft.priceLevel === p} onClick={() => setDraft({ ...draft, priceLevel: p })}>
@@ -167,12 +168,12 @@ export default function RatePage({ params }: { params: { id: string } }) {
               </div>
             </fieldset>
             <div>
-              <span className="label mb-2 block">Characteristics</span>
+              <span className="mb-2 block text-[14px] font-semibold text-espresso">Characteristics</span>
               <ul className="mb-2 flex flex-wrap gap-1.5">
                 {draft.tags.map((t) => (
-                  <li key={t} className="inline-flex items-center gap-1 rounded-sm bg-stone px-2 py-0.5 text-[13px]">
+                  <li key={t} className="inline-flex items-center gap-1 rounded-sm bg-sage-wash py-1 pl-2.5 pr-1 text-[14px]">
                     {t}
-                    <button type="button" aria-label={`Remove ${t}`} onClick={() => setDraft({ ...draft, tags: draft.tags.filter((x) => x !== t) })} className="text-muted hover:text-espresso"><Icon name="close" size={11} /></button>
+                    <button type="button" aria-label={`Remove ${t}`} onClick={() => setDraft({ ...draft, tags: draft.tags.filter((x) => x !== t) })} className="inline-flex h-6 w-6 items-center justify-center text-muted hover:text-espresso"><Icon name="close" size={12} /></button>
                   </li>
                 ))}
               </ul>
@@ -184,30 +185,52 @@ export default function RatePage({ params }: { params: { id: string } }) {
           </section>
         </div>
 
-        <aside className="lg:sticky lg:top-24 lg:self-start">
-          <div className="grain border-2 border-espresso bg-espresso p-5 text-cream shadow-[8px_8px_0_rgb(var(--terracotta))]" aria-live="polite">
-            <p className="mb-1 text-[11px] font-bold uppercase tracking-label text-ochre">Live score</p>
-            <span data-testid="preview-overall"><ScoreNumeral value={preview.overall} status={preview.status} size="xl" tone="light" /></span>
-            <div className="mt-2"><StatusTag status={preview.status} rated={preview.ratedCount} total={preview.total} workRated={preview.workability.ratedCount} /></div>
-            <dl className="mt-4 space-y-1.5 border-t border-cream/25 pt-3 text-[13.5px]">
-              {DIRECT_CATEGORIES.map((k) => (
-                <div key={k} className="flex items-center justify-between"><dt className="flex items-center gap-2 text-cream/80"><CategoryDot k={k} />{CATEGORY_META[k].label}</dt><dd className="num font-bold">{fmtScore(preview.categories[k])}</dd></div>
-              ))}
-              <div className="flex justify-between font-medium">
-                <dt className="flex items-center gap-2"><CategoryDot k="workability" />Workability</dt>
-                <dd className="num" data-testid="preview-work">
-                  {fmtScore(preview.workability.score)}
-                  {preview.workability.score !== null && !preview.workability.countsAsCategory && <span className="text-[11px] font-normal text-ochre"> (not counted)</span>}
-                </dd>
+        {wide ? (
+          <aside className="lg:sticky lg:top-24 lg:self-start">
+            <div className="rounded-sm border border-sage-deep/40 bg-sage-wash p-5" aria-live="polite">
+              <p className="text-[15px] font-semibold text-espresso">Live score</p>
+              <div className="mt-2" data-testid="preview-overall"><ScoreNumeral value={preview.overall} status={preview.status} size="xl" /></div>
+              <div className="mt-2"><StatusTag status={preview.status} rated={preview.ratedCount} total={preview.total} workRated={preview.workability.ratedCount} /></div>
+              <dl className="mt-4 divide-y divide-sage-deep/20 border-t border-sage-deep/30 text-[15px]">
+                {DIRECT_CATEGORIES.map((k) => (
+                  <div key={k} className="flex items-center justify-between py-1.5"><dt className="flex items-center gap-2 text-roast"><CategoryDot k={k} />{CATEGORY_META[k].label}</dt><dd className="figure text-[18px]">{fmtScore(preview.categories[k])}</dd></div>
+                ))}
+                <div className="flex items-center justify-between py-1.5">
+                  <dt className="flex items-center gap-2 text-roast"><CategoryDot k="workability" />Workability</dt>
+                  <dd className="figure text-[18px]" data-testid="preview-work">
+                    {fmtScore(preview.workability.score)}
+                    {preview.workability.score !== null && !preview.workability.countsAsCategory && <span className="font-sans text-[13px] font-normal text-caramel-ink"> (not counted)</span>}
+                  </dd>
+                </div>
+              </dl>
+              {err && <div className="mt-4"><ErrorNote>{err}</ErrorNote></div>}
+              <div className="mt-5 flex gap-2">
+                <button className="btn-primary flex-1" onClick={save} disabled={busy || !dirty} data-testid="save-ratings">{busy ? "Saving…" : "Save ratings"}</button>
+                <Link href={`/cafe/${c.id}`} className="btn-ghost">Cancel</Link>
               </div>
-            </dl>
-            {err && <div className="mt-4"><ErrorNote>{err}</ErrorNote></div>}
-            <div className="mt-5 flex gap-2">
-              <button className="btn flex-1 border-ochre bg-ochre text-espresso hover:bg-caramel" onClick={save} disabled={busy || !dirty} data-testid="save-ratings">{busy ? "Saving…" : "Save ratings"}</button>
-              <Link href={`/cafe/${c.id}`} className="btn border-cream/40 text-cream hover:bg-roast">Cancel</Link>
+              {!dirty && !busy && <p className="mt-2 text-[13px] text-muted">Change a score to enable saving.</p>}
+            </div>
+          </aside>
+        ) : (
+          /* Phones: the live score and Save stay in reach above the tab bar. */
+          <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-sage-deep/50 bg-sage-wash px-4 py-2.5" aria-live="polite">
+            {err && <div className="mb-2"><ErrorNote>{err}</ErrorNote></div>}
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-[13px] text-muted">Live score</p>
+                <p className="flex items-baseline gap-2">
+                  <span data-testid="preview-overall"><ScoreNumeral value={preview.overall} status={preview.status} size="md" /></span>
+                  <span className="truncate text-[13px] text-roast" data-testid="preview-work">
+                    Work {fmtScore(preview.workability.score)}
+                    {preview.workability.score !== null && !preview.workability.countsAsCategory && " (not counted)"}
+                  </span>
+                </p>
+              </div>
+              <Link href={`/cafe/${c.id}`} className="btn-ghost btn-sm">Cancel</Link>
+              <button className="btn-primary" onClick={save} disabled={busy || !dirty} data-testid="save-ratings">{busy ? "Saving…" : dirty ? "Save" : "No changes"}</button>
             </div>
           </div>
-        </aside>
+        )}
       </div>
       </div>
     </div>

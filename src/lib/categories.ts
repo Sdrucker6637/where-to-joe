@@ -58,9 +58,9 @@ export const CATEGORY_COLOR: Record<PrimaryCategory, string> = {
   workability: "--cat-workability",
 };
 export const catColor = (k: PrimaryCategory, alpha = 1) => `rgb(var(${CATEGORY_COLOR[k]}) / ${alpha})`;
-/** Light categories (ochre, sage, caramel) need dark text on fills. */
+/** Which category fills take light text (large text only; honey takes dark). */
 export const CATEGORY_ON_DARK_TEXT: Record<PrimaryCategory, boolean> = {
-  coffee: true, food: false, atmosphere: true, service: false, value: false, workability: true,
+  coffee: true, food: false, atmosphere: true, service: true, value: true, workability: true,
 };
 
 export const PRICE_LABELS = ["Free", "$", "$$", "$$$", "$$$$"];

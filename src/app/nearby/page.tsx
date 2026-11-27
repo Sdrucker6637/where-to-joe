@@ -6,7 +6,7 @@ import CafeImage from "@/components/CafeImage";
 import Icon from "@/components/Icon";
 import { RadiusControl } from "@/components/LocationPicker";
 import MapCanvas, { type MapPoint } from "@/components/map/MapCanvas";
-import { ScoreNumeral } from "@/components/Score";
+import { OverallMark } from "@/components/Score";
 import { ApiError, nearbyCafesOnGoogle } from "@/lib/api";
 import { useCafes } from "@/lib/cafes-context";
 import { classifyPlace } from "@/lib/classify";
@@ -166,11 +166,11 @@ export default function NearbyPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Toolbar: where from, how far, shuffle. Nothing to configure. */}
-      <div className="border-b-2 border-espresso bg-crema px-4 py-3 sm:px-6">
+      <div className="border-b border-sage-deep/40 bg-sage-wash px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="hidden font-serif text-[40px] leading-none sm:block">Near<em className="text-terracotta">by</em></h1>
-          <p className="min-w-0 text-[13px] text-roast">
-            Cafes near <span className="font-bold text-espresso" data-testid="nearby-origin">{location.label}</span>
+          <h1 className="hidden font-serif text-[30px] leading-none sm:block">Nearby</h1>
+          <p className="min-w-0 text-[15px] text-roast">
+            Cafes near <span className="font-semibold text-espresso" data-testid="nearby-origin">{location.label}</span>
           </p>
           <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto sm:flex-1">
             <RadiusControl compact />
@@ -190,25 +190,25 @@ export default function NearbyPage() {
       </div>
 
       {/* Mobile map/list toggle */}
-      <div className="flex border-b-2 border-espresso md:hidden" role="tablist" aria-label="View">
+      <div className="flex border-b border-sage-deep/40 bg-paper md:hidden" role="tablist" aria-label="View">
         {(["list", "map"] as const).map((v) => (
-          <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={`flex flex-1 items-center justify-center gap-1.5 py-2 text-[13px] ${view === v ? "bg-espresso font-bold text-cream" : "font-semibold text-muted"}`}>
+          <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={`flex min-h-[2.75rem] flex-1 items-center justify-center gap-1.5 text-[15px] font-semibold ${view === v ? "bg-olive text-paper" : "text-roast"}`}>
             <Icon name={v} size={15} /> {v === "list" ? "List" : "Map"}
           </button>
         ))}
       </div>
 
       <div className="flex min-h-0 flex-1">
-        <section aria-label="Nearby cafes" className={`min-h-0 w-full overflow-y-auto border-r-2 border-espresso bg-cream md:block md:w-[40%] ${view === "list" ? "block" : "hidden"}`}>
-          <div className="sticky top-0 z-10 flex items-baseline justify-between gap-3 border-b-2 border-espresso/15 bg-cream/95 px-4 py-2 text-[13px] text-roast backdrop-blur sm:px-6">
+        <section aria-label="Nearby cafes" className={`min-h-0 w-full overflow-y-auto border-r border-sage-deep/40 bg-paper md:block md:w-[40%] ${view === "list" ? "block" : "hidden"}`}>
+          <div className="sticky top-0 z-10 flex items-baseline justify-between gap-3 border-b border-line bg-paper px-4 py-2 text-[14px] text-roast sm:px-6">
             <span aria-live="polite" data-testid="nearby-count">
               {mode === "picks" ? (
                 <>
-                  <span className="numeral mr-0.5 text-[28px] text-terracotta">{shown.length}</span> random {shown.length === 1 ? "pick" : "picks"} of {pool.length} within {radiusMi} mi
+                  <span className="figure mr-0.5 text-[26px] text-espresso">{shown.length}</span> random {shown.length === 1 ? "pick" : "picks"} of {pool.length} within {radiusMi} mi
                 </>
               ) : (
                 <>
-                  <span className="numeral mr-0.5 text-[28px] text-terracotta">{pool.length}</span> cafes within {radiusMi} mi
+                  <span className="figure mr-0.5 text-[26px] text-espresso">{pool.length}</span> cafes within {radiusMi} mi
                 </>
               )}
             </span>
@@ -216,31 +216,31 @@ export default function NearbyPage() {
               <span className="text-muted">Finding cafes…</span>
             ) : (
               pool.length > PICKS && (
-                <button type="button" className="font-semibold text-terracotta-ink underline underline-offset-2" onClick={() => setMode(mode === "all" ? "picks" : "all")} data-testid="nearby-mode">
+                <button type="button" className="min-h-[2.25rem] font-semibold text-olive underline underline-offset-2" onClick={() => setMode(mode === "all" ? "picks" : "all")} data-testid="nearby-mode">
                   {mode === "all" ? "Back to random picks" : `See all ${pool.length}`}
                 </button>
               )
             )}
           </div>
           {gState.error && (
-            <p role="alert" className="border-b border-line bg-clay-wash/60 px-4 py-2 text-[13px] text-danger sm:px-6">
+            <p role="alert" className="border-b border-line bg-terracotta-wash px-4 py-2 text-[14px] text-danger sm:px-6">
               Google Places: {gState.error} Showing journal cafes only.
             </p>
           )}
           {gState.notConfigured && (
-            <p className="border-b border-line bg-stone/50 px-4 py-2 text-[12.5px] text-roast sm:px-6">Google Places isn&apos;t configured — showing journal cafes only.</p>
+            <p className="border-b border-line bg-caramel-wash px-4 py-2 text-[14px] text-roast sm:px-6">Google Places isn&apos;t configured — showing journal cafes only.</p>
           )}
 
           {busy ? (
-            <p className="p-6 text-sm text-muted">Finding cafes near {location.label}…</p>
+            <p className="p-6 text-[15px] text-muted">Finding cafes near {location.label}…</p>
           ) : shown.length === 0 ? (
             <div className="p-8 text-center">
-              <p className="font-serif text-xl">No cafes within {radiusMi} mi</p>
-              <p className="mt-1 text-sm text-muted">Try a wider radius or a different starting point.</p>
+              <p className="font-serif text-[24px]">No cafes within {radiusMi} mi</p>
+              <p className="mt-1 text-[15px] text-muted">Try a wider radius or a different starting point.</p>
             </div>
           ) : (
             <ul>
-              {shown.map((e) => {
+              {shown.map((e, idx) => {
                 const active = e.id === selectedId;
                 const s = e.scored;
                 const photoName = s ? undefined : e.place?.photo?.name ?? null;
@@ -255,24 +255,24 @@ export default function NearbyPage() {
                     onMouseLeave={() => setHoveredId((h) => (h === e.id ? null : h))}
                     onFocus={() => setHoveredId(e.id)}
                     onBlur={() => setHoveredId((h) => (h === e.id ? null : h))}
-                    className={`relative border-b-2 border-espresso/10 transition-colors ${active ? "bg-ochre-wash" : "hover:bg-paper"}`}
+                    className={`deal-in relative border-b border-line transition-colors ${active ? "bg-sage-wash" : "hover:bg-paper-raised"}`}
+                    style={{ animationDelay: `${Math.min(idx, 8) * 45}ms` }}
                     data-testid="nearby-item"
                     data-id={e.id}
                     aria-current={active ? "true" : undefined}
                   >
-                    {active && <span className="absolute inset-y-0 left-0 w-[5px] bg-terracotta" aria-hidden="true" />}
                     <div className="flex gap-3 px-4 py-3 sm:px-6">
                       <Link href={e.href} className="flex min-w-0 flex-1 gap-3" data-testid="nearby-open">
-                        <CafeImage cafe={s ? s.cafe : { name: e.name, google: null }} photoName={photoName} width={240} className="h-20 w-24 shrink-0" />
+                        <CafeImage cafe={s ? s.cafe : { name: e.name, google: null }} photoName={photoName} width={240} className="h-[4.5rem] w-[4.5rem] shrink-0 sm:h-20 sm:w-24" />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate font-serif text-[24px] leading-none">{e.name}</span>
-                          <span className="num mt-0.5 block text-[12.5px] text-muted">
+                          <span className="block truncate font-serif text-[20px] leading-tight">{e.name}</span>
+                          <span className="num mt-0.5 block text-[14px] text-muted">
                             {fmtDistance(e.distance)}
                             {fmtWalk(e.distance) && ` · ${fmtWalk(e.distance)}`}
                           </span>
-                          <span className="mt-0.5 block text-[12.5px] text-muted">
+                          <span className="mt-0.5 block text-[13px] text-muted">
                             {s ? (
-                              s.score.status === "insufficient" ? "In the journal · awaiting ratings" : s.score.status === "provisional" ? "Where to Joe? score · provisional" : "Where to Joe? score"
+                              s.score.status === "insufficient" ? "In the guide, awaiting ratings" : s.score.status === "provisional" ? "Rated by the circle, provisional" : "Rated by the circle"
                             ) : (
                               <>Not yet rated{e.place?.userRatingCount ? <> · {e.place.userRatingCount.toLocaleString()} Google reviews</> : null}</>
                             )}
@@ -280,20 +280,20 @@ export default function NearbyPage() {
                         </span>
                         <span className="shrink-0 self-center text-right">
                           {s ? (
-                            <ScoreNumeral value={s.score.overall} status={s.score.status} size="md" />
+                            <OverallMark value={s.score.overall} status={s.score.status} size="sm" />
                           ) : e.place?.rating != null ? (
-                            <span className="numeral text-[30px] text-roast" title="Google rating">
-                              {e.place.rating.toFixed(1)}
-                              <span className="text-[16px] text-ochre">★</span>
+                            <span className="inline-flex flex-col items-center px-1" title="Google rating, not the circle's">
+                              <span className="figure text-[24px] text-roast">{e.place.rating.toFixed(1)}</span>
+                              <span className="mt-1 text-[12px] font-semibold leading-none text-muted">Google</span>
                             </span>
                           ) : (
-                            <span className="numeral text-[30px] text-muted">—</span>
+                            <span className="figure text-[24px] text-muted">—</span>
                           )}
                         </span>
                       </Link>
                       <button
                         type="button"
-                        className="self-center rounded p-1.5 text-muted hover:bg-stone hover:text-espresso"
+                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center self-center rounded-sm text-muted hover:bg-sage-wash hover:text-espresso"
                         onClick={() => {
                           setSelectedId(e.id);
                           setView("map");
@@ -330,7 +330,7 @@ export default function NearbyPage() {
           />
           {selected && (
             <div className="absolute inset-x-3 bottom-3 z-40 md:left-4 md:right-auto md:w-[22rem]" data-testid="map-preview">
-              <div className="flex gap-3 border-2 border-espresso bg-paper p-3 shadow-[6px_6px_0_rgb(var(--terracotta))]">
+              <div className="flex gap-3 rounded-sm border border-espresso/15 bg-paper p-3 shadow-float">
                 <CafeImage
                   cafe={selected.scored ? selected.scored.cafe : { name: selected.name, google: null }}
                   photoName={selected.scored ? undefined : selected.place?.photo?.name ?? null}
@@ -339,20 +339,20 @@ export default function NearbyPage() {
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="font-serif text-[26px] leading-none">{selected.name}</p>
-                    <button onClick={() => setSelectedId(null)} className="-mr-1 -mt-1 rounded p-1 text-muted hover:text-espresso" aria-label="Close preview">
+                    <p className="font-serif text-[22px] leading-tight">{selected.name}</p>
+                    <button onClick={() => setSelectedId(null)} className="-mr-2 -mt-2 inline-flex h-9 w-9 items-center justify-center rounded-sm text-muted hover:bg-sage-wash hover:text-espresso" aria-label="Close preview">
                       <Icon name="close" size={14} />
                     </button>
                   </div>
-                  <p className="num text-[12.5px] text-muted">
+                  <p className="num text-[14px] text-muted">
                     {fmtDistance(selected.distance)}
                     {fmtWalk(selected.distance) && ` · ${fmtWalk(selected.distance)}`}
                   </p>
-                  <p className="num mt-1 text-[13px]">
+                  <p className="num mt-1 text-[14px]">
                     {selected.scored ? (
                       <>
                         Overall <b className="font-semibold">{fmtScore(selected.scored.score.overall)}</b>
-                        {selected.scored.score.status === "provisional" && <span className="text-clay"> (provisional)</span>}
+                        {selected.scored.score.status === "provisional" && <span className="text-caramel-ink"> (provisional)</span>}
                       </>
                     ) : (
                       <>Not yet rated{selected.place?.rating != null && <> · Google {selected.place.rating.toFixed(1)}★</>}</>
