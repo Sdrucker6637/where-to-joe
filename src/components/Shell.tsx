@@ -130,7 +130,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <main id="main" className={fullBleed ? "flex min-h-0 flex-1 flex-col pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0" : "flex-1 pb-24 md:pb-0"}>
+      <main id="main" className={fullBleed ? "flex min-h-0 flex-1 flex-col pb-14 md:pb-0" : "flex-1 pb-24 md:pb-0"}>
         {children}
       </main>
 
@@ -166,8 +166,9 @@ export default function Shell({ children }: { children: ReactNode }) {
 
       {!path.startsWith("/compare") && <CompareTray />}
 
-      {/* Phones: the departments, numbered, on the olive spine */}
-      <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-40 bg-olive md:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+      {/* Phones: the departments on the olive spine. Fixed height so nothing
+          shifts while the browser's own toolbar collapses on scroll. */}
+      <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-40 h-14 bg-olive md:hidden">
         <ul className="grid grid-cols-5">
           {NAV.map((n) => {
             const on = isActive(path, n.href);
@@ -176,10 +177,9 @@ export default function Shell({ children }: { children: ReactNode }) {
                 <Link
                   href={n.href}
                   aria-current={on ? "page" : undefined}
-                  className={`flex min-h-[3.6rem] flex-col items-center justify-center gap-1 ${on ? "bg-paper text-espresso" : "text-paper"}`}
+                  className={`flex h-14 items-center justify-center ${on ? "bg-paper text-espresso" : "text-paper"}`}
                 >
-                  <span className={`figure text-[13px] ${on ? "text-terracotta-ink" : "text-sage-wash"}`}>{n.n}</span>
-                  <span className={on ? "font-serif text-[15px] italic leading-none" : "dept text-[14px]"}>{n.label}</span>
+                  <span className={on ? "font-serif text-[17px] italic leading-none" : "dept text-[15px] leading-none"}>{n.label}</span>
                   {n.href === "/compare" && ids.length > 0 && <span className="sr-only">({ids.length} selected)</span>}
                 </Link>
               </li>

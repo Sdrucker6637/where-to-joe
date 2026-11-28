@@ -12,7 +12,7 @@ export default function CompareTray() {
   const items = ids.map((id) => byId(id)).filter(Boolean);
   if (items.length === 0) return null;
   return (
-    <div className="fixed inset-x-2 bottom-[4.1rem] z-30 md:bottom-4 md:left-auto md:right-4 md:w-[30rem]" role="region" aria-label="Compare selection">
+    <div className="fixed inset-x-2 bottom-[4rem] z-30 md:bottom-4 md:left-auto md:right-4 md:w-[30rem]" role="region" aria-label="Compare selection">
       <div className="flex items-center gap-2 bg-espresso py-1.5 pl-3 pr-1.5 text-paper shadow-float">
         <span className="figure shrink-0 text-[20px] text-sage">{items.length}<span className="text-[14px] text-paper/60">/{MAX_COMPARE}</span></span>
         <ul className="flex min-w-0 flex-1 gap-x-2 overflow-x-auto text-[14px] [scrollbar-width:none]">
