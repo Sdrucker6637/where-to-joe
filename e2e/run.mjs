@@ -291,12 +291,33 @@ await test("discover: search and filters", async () => {
   await page.fill('[data-testid="discover-search"]', "pour over");
   eq(await page.locator('[data-testid="cafe-card"]').count(), 1, "characteristic search");
   await page.fill('[data-testid="discover-search"]', "");
-  await page.click('[data-testid="work-min-8"]');
-  const n = await page.locator('[data-testid="cafe-card"]').count();
-  eq(n, 3, "workability 8+ (Reading Room, Linden, Atlas)");
+  eq(await page.locator('[data-testid="work-min-8"]').count(), 0, "no workability score filter (scores come from ratings)");
+  const all = await page.locator('[data-testid="cafe-card"]').count();
   await page.getByRole("button", { name: "Strong Wi-Fi" }).click();
-  eq(await page.locator('[data-testid="cafe-card"]').count(), 3, "wifi trait keeps the same three");
+  const wifi = await page.locator('[data-testid="cafe-card"]').count();
+  expect(wifi >= 6 && wifi < all, `Wi-Fi rated 7+ narrows the list (${all} → ${wifi})`);
+  expect((await page.locator('[data-testid="cafe-card"]', { hasText: "Café Ondine" }).count()) === 0, "Ondine (Wi-Fi 5) is filtered out");
+  await page.getByRole("button", { name: "Plenty of outlets" }).click();
+  const both = await page.locator('[data-testid="cafe-card"]').count();
+  expect(both >= 1 && both < wifi, `adding outlets narrows further (${wifi} → ${both})`);
   await shot("04-discover");
+});
+
+await test("discover: surprise me deals a random cafe and a different one next", async () => {
+  await page.goto(BASE + "/discover");
+  await page.locator('[data-testid="cafe-card"]').first().waitFor();
+  await page.click('[data-testid="surprise-me"]');
+  const first = (await page.locator('[data-testid="surprise-result"] h3').innerText()).trim();
+  expect(first.length > 0, "a cafe was picked");
+  await page.click('[data-testid="surprise-me"]');
+  const second = (await page.locator('[data-testid="surprise-result"] h3').innerText()).trim();
+  expect(second !== first, `a different cafe next (${first} → ${second})`);
+  await page.getByRole("radio", { name: "Somewhere new" }).click();
+  await page.click('[data-testid="surprise-me"]');
+  const fresh = (await page.locator('[data-testid="surprise-result"] h3').innerText()).trim();
+  expect(["Corner Bean (Google)", "Hudson Cup (Google)", "Paris Baguette"].includes(fresh), `a Google cafe not in the guide (${fresh})`);
+  await page.locator('[data-testid="surprise-result"]').click();
+  await page.waitForURL("**/place/**");
 });
 
 await test("compare: select cafes and highlight per-category winners", async () => {

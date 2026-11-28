@@ -6,6 +6,7 @@ import CafeCard from "@/components/CafeCard";
 import GoogleCafeSearch from "@/components/GoogleCafeSearch";
 import Icon from "@/components/Icon";
 import PageHeader from "@/components/PageHeader";
+import SurprisePick from "@/components/SurprisePick";
 import { EmptyState, LoadingRows } from "@/components/States";
 import { useCafes } from "@/lib/cafes-context";
 import { PRICE_LABELS } from "@/lib/categories";
@@ -18,7 +19,6 @@ import { useMedia } from "@/lib/useMedia";
 
 type Sort = "overall" | "workability" | "distance" | "name" | "recent";
 const SORT_LABELS: Record<Sort, string> = { overall: "Overall score", workability: "Workability", distance: "Distance", name: "Name", recent: "Recently added" };
-const MIN_OPTIONS = [6, 7, 8, 9];
 
 function sortList(list: ScoredCafe[], sort: Sort, origin: { lat: number; lng: number }) {
   const val = (v: number | null) => (v === null ? -Infinity : v);
@@ -59,20 +59,6 @@ function FilterPanel({ f, setF, allTags }: { f: CafeFilters; setF: React.Dispatc
         {[1, 2, 3, 4].map((p) => (
           <button key={p} className={`chip ${f.prices.includes(p) ? "chip-on" : ""}`} aria-pressed={f.prices.includes(p)} onClick={() => set("prices", toggleIn(f.prices, p))}>
             {PRICE_LABELS[p]}
-          </button>
-        ))}
-      </Group>
-      <Group legend="Overall at least">
-        {MIN_OPTIONS.map((m) => (
-          <button key={m} className={`chip num ${f.minOverall === m ? "chip-on" : ""}`} aria-pressed={f.minOverall === m} onClick={() => set("minOverall", f.minOverall === m ? null : m)}>
-            {m}+
-          </button>
-        ))}
-      </Group>
-      <Group legend="Workability at least">
-        {MIN_OPTIONS.map((m) => (
-          <button key={m} className={`chip num ${f.minWorkability === m ? "chip-on" : ""}`} aria-pressed={f.minWorkability === m} onClick={() => set("minWorkability", f.minWorkability === m ? null : m)} data-testid={`work-min-${m}`}>
-            {m}+
           </button>
         ))}
       </Group>
@@ -147,7 +133,7 @@ export default function DiscoverPage() {
       <PageHeader
         folio="02"
         title={<>Discover <span className="voice">the whole guide</span></>}
-        intro="Every cafe the circle has logged. Search it, filter it, or sort it."
+        intro="Every cafe the circle has logged. Search it, filter it, sort it, or let us pick one for you."
       >
         <form
           role="search"
@@ -198,6 +184,10 @@ export default function DiscoverPage() {
         </form>
       </PageHeader>
 
+      <div className="mx-auto max-w-page sm:px-6">
+        <SurprisePick />
+      </div>
+
       <div className="mx-auto grid max-w-page gap-10 px-4 pb-14 pt-5 sm:px-6 lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:pt-10">
         {wide && (
           <aside aria-label="Filters" className="self-start lg:sticky lg:top-24">
@@ -219,7 +209,6 @@ export default function DiscoverPage() {
                 <Icon name="sliders" size={15} /> Filters{activeCount ? ` (${activeCount})` : ""}
               </button>
               <button className={`chip shrink-0 ${f.completeOnly ? "chip-on" : ""}`} aria-pressed={f.completeOnly} onClick={() => set("completeOnly", !f.completeOnly)}>Fully rated</button>
-              <button className={`chip shrink-0 ${f.minWorkability === 8 ? "chip-on" : ""}`} aria-pressed={f.minWorkability === 8} onClick={() => set("minWorkability", f.minWorkability === 8 ? null : 8)}>Work 8+</button>
               <button className={`chip shrink-0 ${f.traits.includes("wifi") ? "chip-on" : ""}`} aria-pressed={f.traits.includes("wifi")} onClick={() => set("traits", toggleIn(f.traits, "wifi"))}>Strong Wi-Fi</button>
               <button className={`chip shrink-0 ${f.savedOnly ? "chip-on" : ""}`} aria-pressed={f.savedOnly} onClick={() => set("savedOnly", !f.savedOnly)}>Saved</button>
             </div>
