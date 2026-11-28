@@ -1,37 +1,23 @@
-import {
-  DIRECT_CATEGORIES,
-  PRIMARY_CATEGORIES,
-  WORK_SUBCATEGORIES,
-  type Cafe,
-  type PrimaryCategory,
-  type Score,
-  type WorkabilityRatings,
-} from "./types";
+import { PRIMARY_CATEGORIES, type Cafe, type PrimaryCategory, type Score } from "./types";
 
 /**
  * Where to Joe? scoring rules (single source of truth).
  *
- * - Six equally weighted primary categories, each 0–10:
+ * - Six equally weighted categories, each one 0–10 score rated by hand:
  *   coffee, food, atmosphere, service, value, workability.
- * - Overall = arithmetic mean of the RATED primary categories. No weights,
- *   no rounding of intermediate values. Missing categories are excluded from
+ * - Overall = arithmetic mean of the RATED categories. No weights, no
+ *   rounding of intermediate values. Missing categories are excluded from
  *   the mean — never counted as zero.
- * - Workability = arithmetic mean of its RATED subcategories (seating,
- *   outlets, wifi, noise, table space, time friendliness).
  * - Completeness policy:
- *     • Workability counts as a rated primary category once at least
- *       MIN_WORK_SUBS_FOR_CATEGORY of its six subcategories are rated; it is
- *       "complete" only with all six.
- *     • "definitive": all six primary categories rated AND workability
- *       complete → eligible for the definitive overall leaderboard.
- *     • "provisional": at least MIN_CATEGORIES_PROVISIONAL primary
- *       categories rated → shown in a separate, clearly-marked provisional
- *       leaderboard, never interleaved with definitive ranks.
+ *     • "definitive": all six categories rated → eligible for the
+ *       definitive overall leaderboard.
+ *     • "provisional": at least MIN_CATEGORIES_PROVISIONAL categories rated →
+ *       shown in a separate, clearly-marked provisional leaderboard, never
+ *       interleaved with definitive ranks.
  *     • "insufficient": fewer than that → no overall score is published.
  */
 
 export const MIN_CATEGORIES_PROVISIONAL = 4;
-export const MIN_WORK_SUBS_FOR_CATEGORY = 4;
 export const SCORE_MIN = 0;
 export const SCORE_MAX = 10;
 
@@ -52,52 +38,26 @@ export function mean(values: number[]): number | null {
   return sum / values.length;
 }
 
-export interface WorkabilityResult {
-  /** Unrounded mean of rated subcategories, or null when none are rated. */
-  score: number | null;
-  ratedCount: number;
-  total: number;
-  complete: boolean;
-  /** Whether workability has enough data to count as a rated primary category. */
-  countsAsCategory: boolean;
-}
-
-export function workabilityResult(w: WorkabilityRatings): WorkabilityResult {
-  const values = WORK_SUBCATEGORIES.map((k) => w[k]?.score).filter(isRated);
-  const score = mean(values);
-  return {
-    score,
-    ratedCount: values.length,
-    total: WORK_SUBCATEGORIES.length,
-    complete: values.length === WORK_SUBCATEGORIES.length,
-    countsAsCategory: values.length >= MIN_WORK_SUBS_FOR_CATEGORY,
-  };
-}
-
 export interface CafeScore {
   overall: number | null;
   status: RatingStatus;
-  /** Per primary category value; null when not rated (or workability below threshold). */
+  /** Per category value; null when not rated. */
   categories: Record<PrimaryCategory, number | null>;
   ratedCount: number;
   total: number;
-  workability: WorkabilityResult;
 }
 
-export function scoreCafe(cafe: Pick<Cafe, "ratings" | "workability">): CafeScore {
-  const work = workabilityResult(cafe.workability);
+export function scoreCafe(cafe: Pick<Cafe, "ratings">): CafeScore {
   const categories = {} as Record<PrimaryCategory, number | null>;
-  for (const c of DIRECT_CATEGORIES) {
+  for (const c of PRIMARY_CATEGORIES) {
     const v = cafe.ratings[c];
     categories[c] = isRated(v) ? v : null;
   }
-  categories.workability = work.countsAsCategory ? work.score : null;
-
   const rated = PRIMARY_CATEGORIES.map((c) => categories[c]).filter(isRated);
   const ratedCount = rated.length;
 
   let status: RatingStatus;
-  if (ratedCount === PRIMARY_CATEGORIES.length && work.complete) status = "definitive";
+  if (ratedCount === PRIMARY_CATEGORIES.length) status = "definitive";
   else if (ratedCount >= MIN_CATEGORIES_PROVISIONAL) status = "provisional";
   else status = "insufficient";
 
@@ -107,7 +67,6 @@ export function scoreCafe(cafe: Pick<Cafe, "ratings" | "workability">): CafeScor
     categories,
     ratedCount,
     total: PRIMARY_CATEGORIES.length,
-    workability: work,
   };
 }
 

@@ -41,7 +41,7 @@ export default function CafeCard({ s }: { s: ScoredCafe }) {
           {d !== null && <> · <span className="num">{fmtDistance(d)}</span>{fmtWalk(d) && <span className="num"> · {fmtWalk(d)}</span>}</>}
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <StatusTag status={score.status} rated={score.ratedCount} total={score.total} workRated={score.workability.ratedCount} />
+          <StatusTag status={score.status} rated={score.ratedCount} total={score.total} />
           {cafe.saved && (
             <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-olive"><Icon name="bookmark" size={13} filled /> Saved</span>
           )}
@@ -50,7 +50,7 @@ export default function CafeCard({ s }: { s: ScoredCafe }) {
       </div>
       <div className="hidden self-start sm:block"><OverallMark value={score.overall} status={score.status} /></div>
       <div className={`min-w-0 ${photo ? "col-span-2 sm:col-span-2 sm:col-start-2" : "sm:col-span-2"}`}>
-        <div className="max-w-lg"><ScoreStrip categories={score.categories} workIncomplete={!score.workability.complete} compact /></div>
+        <div className="max-w-lg"><ScoreStrip categories={score.categories} compact /></div>
         <div className="mt-3 flex items-center justify-between gap-2">
           <p className="min-w-0 truncate text-[14px] text-roast">
             {cafe.tags.slice(0, 5).map((t, i) => (

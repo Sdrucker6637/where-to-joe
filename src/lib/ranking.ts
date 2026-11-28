@@ -24,11 +24,10 @@ function valueFor(s: ScoredCafe, key: SortKey): number | null {
   return key === "overall" ? s.score.overall : s.score.categories[key];
 }
 
-/** Tier for a category ranking: a category value is "definitive" when the
- *  value itself is complete (workability needs all six subcategories). */
+/** Tier for a ranking: the overall board separates incomplete cafes; a single
+ *  category's score is always a complete, hand-rated value. */
 function tierFor(s: ScoredCafe, key: SortKey): RankedCafe["tier"] {
   if (key === "overall") return s.score.status === "definitive" ? "definitive" : "provisional";
-  if (key === "workability") return s.score.workability.complete ? "definitive" : "provisional";
   return "definitive";
 }
 

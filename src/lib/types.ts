@@ -10,8 +10,9 @@ export const PRIMARY_CATEGORIES = [
 ] as const;
 export type PrimaryCategory = (typeof PRIMARY_CATEGORIES)[number];
 
-/** The five primary categories that are rated directly. Workability is
- *  derived from its six subcategories. */
+/** The five categories other than workability (used where workability gets
+ *  its own treatment, e.g. "strongest at" labels). Every category, workability
+ *  included, is now rated directly with one 0–10 score. */
 export const DIRECT_CATEGORIES = [
   "coffee",
   "food",
@@ -21,6 +22,8 @@ export const DIRECT_CATEGORIES = [
 ] as const;
 export type DirectCategory = (typeof DIRECT_CATEGORIES)[number];
 
+/** Legacy: workability used to be the mean of these six details. Kept only to
+ *  read old records (their notes are folded into `workNote`); no longer scored. */
 export const WORK_SUBCATEGORIES = [
   "seating",
   "outlets",
@@ -39,7 +42,8 @@ export interface WorkSubRating {
   note: string;
 }
 
-export type DirectRatings = Record<DirectCategory, Score>;
+/** One 0–10 score per category, workability included. */
+export type DirectRatings = Record<PrimaryCategory, Score>;
 export type WorkabilityRatings = Record<WorkSubcategory, WorkSubRating>;
 
 export interface PlacePhotoRef {
@@ -81,6 +85,9 @@ export interface Cafe {
   /** 0 (free) – 4 (very expensive); null when unknown. */
   priceLevel: number | null;
   ratings: DirectRatings;
+  /** Free-text note on workability (Wi-Fi, outlets, seating, noise…). */
+  workNote: string;
+  /** Legacy six-detail workability. Read-only: kept so old records load; not scored. */
   workability: WorkabilityRatings;
   /** Manually entered characteristics, e.g. "pour-over", "pastries". */
   tags: string[];

@@ -74,22 +74,21 @@ export function ScoreBlock({ value, status, label = "Overall", size = "md" }: { 
   return <OverallMark value={value} status={status} label={label} size={size === "lg" ? "lg" : "md"} />;
 }
 
-export function StatusTag({ status, rated, total, workRated }: { status: RatingStatus; rated: number; total: number; workRated?: number }) {
+export function StatusTag({ status, rated, total }: { status: RatingStatus; rated: number; total: number }) {
   const base = "dept inline-flex items-center gap-1 px-1.5 py-1 text-[12px] leading-none";
   if (status === "definitive")
     return (
-      <span className={`${base} bg-sage-wash text-olive`} title="All six categories and all workability details rated">
+      <span className={`${base} bg-sage-wash text-olive`} title="All six categories rated">
         <Icon name="check" size={12} /> Fully rated
       </span>
     );
   if (status === "provisional") {
-    const workOnly = rated === total && workRated !== undefined;
     return (
       <span
         className={`${base} border border-dashed border-caramel-ink bg-caramel-wash text-caramel-ink`}
-        title={workOnly ? `All categories rated; ${workRated} of 6 workability details` : `${rated} of ${total} categories rated`}
+        title={`${rated} of ${total} categories rated`}
       >
-        Provisional · {workOnly ? `work ${workRated}/6` : `${rated} of ${total}`}
+        Provisional · {rated} of {total}
       </span>
     );
   }
@@ -149,14 +148,12 @@ export function ScoreBar({
  */
 export function ScoreStrip({
   categories,
-  workIncomplete = false,
   compact = false,
   showValues = true,
   valuesOnly = false,
   heads = true,
 }: {
   categories: Record<PrimaryCategory, number | null>;
-  workIncomplete?: boolean;
   compact?: boolean;
   showValues?: boolean;
   /** Kept for API compatibility: figures without column heads. */
@@ -181,7 +178,6 @@ export function ScoreStrip({
               <span className={`figure mt-1 block ${compact ? "text-[22px]" : "text-[28px]"} ${rated ? "text-espresso" : "text-muted"}`}>
                 <span className="sr-only">{CATEGORY_META[k].label} </span>
                 {rated ? fmtScore(v) : "—"}
-                {k === "workability" && rated && workIncomplete && <span className="text-caramel-ink" title="Not every workability detail is rated">*</span>}
               </span>
             )}
             <span className={`mt-1.5 block h-[3px] rounded-[1px] ${rated ? "bg-track" : "unrated-track"}`} aria-hidden="true">

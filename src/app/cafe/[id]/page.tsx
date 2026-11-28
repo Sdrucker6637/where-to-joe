@@ -7,16 +7,16 @@ import CafeImage, { hasPhoto } from "@/components/CafeImage";
 import { CompareToggle, SaveButton } from "@/components/CafeActions";
 import Icon from "@/components/Icon";
 import { RankTab, strengthLabel } from "@/components/LeaderboardRow";
-import { CategoryDot, OverallMark, ScoreBar, StatusTag } from "@/components/Score";
+import { CategoryDot, OverallMark, StatusTag } from "@/components/Score";
 import { LoadingRows, NotFoundCafe } from "@/components/States";
 import Visits from "@/components/Visits";
 import { useCafes } from "@/lib/cafes-context";
-import { CATEGORY_META, WORK_META, catColor, priceLabel } from "@/lib/categories";
+import { CATEGORY_META, catColor, priceLabel } from "@/lib/categories";
 import { distanceTo, fmtDistance, fmtWalk } from "@/lib/geo";
 import { useLocation } from "@/lib/location-context";
 import { standingOf } from "@/lib/ranking";
-import { fmtScore, MIN_CATEGORIES_PROVISIONAL, MIN_WORK_SUBS_FOR_CATEGORY } from "@/lib/scoring";
-import { PRIMARY_CATEGORIES, WORK_SUBCATEGORIES } from "@/lib/types";
+import { fmtScore, MIN_CATEGORIES_PROVISIONAL } from "@/lib/scoring";
+import { PRIMARY_CATEGORIES } from "@/lib/types";
 import { useDocTitle } from "@/lib/useDocTitle";
 
 /** Today's line from Google's weekday descriptions ("Monday: 7:00 AM – 6:00 PM"). */
@@ -129,10 +129,10 @@ export default function CafePage({ params }: { params: { id: string } }) {
               <div className="mt-8 flex flex-wrap items-end gap-5">
                 <span className={photo ? "" : "lg:hidden"}><OverallMark value={score.overall} status={score.status} size="lg" testId={photo ? "overall-score" : undefined} /></span>
                 <div className="max-w-[18rem] pb-1">
-                  <StatusTag status={score.status} rated={score.ratedCount} total={score.total} workRated={score.workability.ratedCount} />
+                  <StatusTag status={score.status} rated={score.ratedCount} total={score.total} />
                   <p className="mt-2 text-[15px] leading-snug text-roast">
                     {score.status === "definitive" && "The mean of all six categories, equally weighted."}
-                    {score.status === "provisional" && `The mean of ${score.ratedCount} rated categories. Provisional until all six, and every workability detail, are rated.`}
+                    {score.status === "provisional" && `The mean of ${score.ratedCount} rated categories. Provisional until all six are rated.`}
                     {score.status === "insufficient" && `Needs at least ${MIN_CATEGORIES_PROVISIONAL} rated categories before an overall score is published.`}
                   </p>
                 </div>
@@ -181,21 +181,14 @@ export default function CafePage({ params }: { params: { id: string } }) {
         </div>
         <ul className="mt-2 grid gap-x-12 md:grid-cols-2" data-testid="category-bars">
           {PRIMARY_CATEGORIES.map((k) => {
-            const v = k === "workability" ? (score.workability.countsAsCategory ? score.workability.score : null) : score.categories[k];
+            const v = score.categories[k];
             const rated = v !== null;
-            const partial = k === "workability" && score.workability.ratedCount > 0 && !score.workability.complete;
             return (
               <li key={k} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 border-b border-line py-4">
                 <div className="min-w-0">
                   <p className="flex items-center gap-2.5 font-serif text-[24px] font-medium leading-tight"><CategoryDot k={k} size={16} /> {CATEGORY_META[k].label}</p>
                   <p className="mt-1 text-[14px] text-muted">
-                    {!rated && !partial && "Not rated yet."}
-                    {rated && !partial && CATEGORY_META[k].blurb}
-                    {partial && (
-                      <span className="font-semibold text-caramel-ink">
-                        {score.workability.ratedCount} of 6 details rated{score.workability.countsAsCategory ? ", incomplete" : `; needs ${MIN_WORK_SUBS_FOR_CATEGORY} to count`}
-                      </span>
-                    )}
+                    {rated ? CATEGORY_META[k].blurb : "Not rated yet."}
                   </p>
                   <div className={`mt-2.5 h-2 rounded-[1px] ${rated ? "bg-track" : "unrated-track"}`} aria-hidden="true">
                     {rated && <div className="h-full rounded-[1px]" style={{ width: `${(v! / 10) * 100}%`, background: catColor(k) }} />}
@@ -214,15 +207,20 @@ export default function CafePage({ params }: { params: { id: string } }) {
           <div>
             <h2 id="work-title" className="font-serif text-[36px] font-medium leading-none !text-paper sm:text-[52px]">The <span className="voice">laptop</span> test</h2>
             <p className="figure mt-4 text-[120px] text-sage" style={{ fontWeight: 900 }} data-testid="workability-score">
-              {fmtScore(score.workability.score)}
-              {score.workability.score !== null && !score.workability.complete && <span className="ml-3 align-middle font-sans text-[15px] font-semibold text-caramel">incomplete</span>}
+              {fmtScore(score.categories.workability)}
             </p>
-            <p className="mt-3 max-w-sm text-[15px] text-paper/85">Workability is the mean of six equally weighted details, each rated by hand and never inferred from reviews.</p>
+            <p className="mt-3 max-w-sm text-[15px] text-paper/85">How well it works as a place to get things done, rated by hand: seats, outlets, Wi-Fi, noise and how long you can stay.</p>
           </div>
-          <div className="rounded-sm bg-paper px-5 py-3 text-espresso" data-testid="work-bars">
-            {WORK_SUBCATEGORIES.map((k) => (
-              <ScoreBar key={k} label={WORK_META[k].label} value={c.workability[k].score} note={c.workability[k].note} color="rgb(var(--cat-workability))" />
-            ))}
+          <div className="self-center" data-testid="work-note-view">
+            {c.workNote ? (
+              <p className="voice text-[24px] leading-snug text-paper sm:text-[30px]">
+                <span className="text-caramel">&ldquo;</span>{c.workNote}<span className="text-caramel">&rdquo;</span>
+              </p>
+            ) : (
+              <p className="voice text-[22px] text-paper/70">
+                No notes on working here yet. <Link href={`/cafe/${c.id}/rate`} className="not-italic font-sans text-[15px] font-semibold text-paper underline underline-offset-4">Add one</Link>
+              </p>
+            )}
           </div>
         </div>
       </section>

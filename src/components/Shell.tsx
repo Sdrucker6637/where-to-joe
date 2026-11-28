@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { BRAND } from "@/lib/brand";
 import { useCafes } from "@/lib/cafes-context";
-import { useCompare } from "@/lib/compare-context";
 import Icon from "./Icon";
 import LocationPicker from "./LocationPicker";
 import Wordmark from "./Wordmark";
@@ -17,8 +16,7 @@ const NAV: { href: string; label: string; n: string }[] = [
   { href: "/", label: "Rankings", n: "01" },
   { href: "/discover", label: "Discover", n: "02" },
   { href: "/nearby", label: "Nearby", n: "03" },
-  { href: "/compare", label: "Compare", n: "04" },
-  { href: "/saved", label: "Saved", n: "05" },
+  { href: "/saved", label: "Saved", n: "04" },
 ];
 
 function isActive(path: string, href: string) {
@@ -30,7 +28,6 @@ const NOTICE_KEY = "wtj.localNoticeDismissed";
 export default function Shell({ children }: { children: ReactNode }) {
   const path = usePathname() || "/";
   const { mode, error, cafes } = useCafes();
-  const { ids } = useCompare();
   const fullBleed = path.startsWith("/nearby");
   const [noticeHidden, setNoticeHidden] = useState(true);
   // One location picker in the DOM: in the running line on wide screens, beside the nameplate on phones.
@@ -87,9 +84,6 @@ export default function Shell({ children }: { children: ReactNode }) {
                     >
                       {n.label}
                     </span>
-                    {n.href === "/compare" && ids.length > 0 && (
-                      <span className="figure ml-0.5 rounded-full bg-olive px-1.5 py-0.5 text-[12px] text-paper" aria-label={`${ids.length} selected`}>{ids.length}</span>
-                    )}
                   </Link>
                 );
               })}
@@ -157,7 +151,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             </div>
             <div className="text-[16px] text-paper/85">
               <p className="dept mb-3 text-[15px] text-sage-wash">How the scores work</p>
-              <p>Six equal measures. Workability is the mean of six hand-rated details. A missing score never counts as zero.</p>
+              <p>Six equal measures, each rated 0 to 10 by hand, workability included. A missing score never counts as zero.</p>
               <p className="voice mt-3 text-[17px] text-paper">Anyone with the link can rate and edit.</p>
             </div>
           </div>
@@ -169,7 +163,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       {/* Phones: the departments on the olive spine. Fixed height so nothing
           shifts while the browser's own toolbar collapses on scroll. */}
       <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-40 h-14 bg-olive md:hidden">
-        <ul className="grid grid-cols-5">
+        <ul className="grid grid-cols-4">
           {NAV.map((n) => {
             const on = isActive(path, n.href);
             return (
@@ -180,7 +174,6 @@ export default function Shell({ children }: { children: ReactNode }) {
                   className={`flex h-14 items-center justify-center ${on ? "bg-paper text-espresso" : "text-paper"}`}
                 >
                   <span className={on ? "font-serif text-[17px] italic leading-none" : "dept text-[15px] leading-none"}>{n.label}</span>
-                  {n.href === "/compare" && ids.length > 0 && <span className="sr-only">({ids.length} selected)</span>}
                 </Link>
               </li>
             );

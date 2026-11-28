@@ -74,8 +74,8 @@ await test("empty journal shows an empty state, then sample data loads", async (
 });
 
 await test("leaderboard separates definitive, provisional and unranked cafes", async () => {
-  eq(await page.locator('[data-testid="board-definitive"] [data-testid="leaderboard-row"]').count(), 6, "definitive rows");
-  eq(await page.locator('[data-testid="board-provisional"] [data-testid="leaderboard-row"]').count(), 2, "provisional rows");
+  eq(await page.locator('[data-testid="board-definitive"] [data-testid="leaderboard-row"]').count(), 7, "definitive rows (all six categories rated)");
+  eq(await page.locator('[data-testid="board-provisional"] [data-testid="leaderboard-row"]').count(), 1, "provisional rows (Grain & Garden, 4 of 6)");
   const unranked = await page.locator('[data-testid="unranked-note"]').innerText();
   expect(unranked.includes("Night Owl Espresso") && unranked.includes("Pier 57 Kiosk"), "unranked note lists the two unranked cafes");
   const first = await page.locator('[data-testid="board-definitive"] h3').first().innerText();
@@ -106,28 +106,30 @@ await test("rating: partial ratings are provisional, missing never counts as zer
   await page.locator('[data-testid="rate-value"] input[type="number"]').blur();
   // (8.2 + 8.0 + 7 + 6) / 4 = 7.3
   eq((await page.locator('[data-testid="preview-overall"]').innerText()).trim(), "7.3", "provisional mean of 4");
-  await page.locator('[data-testid="work-wifi"] input[type="number"]').fill("9");
-  await page.locator('[data-testid="work-noise"] input[type="number"]').fill("6");
-  await page.locator('[data-testid="work-noise"] input[type="number"]').blur();
-  expect((await page.locator('[data-testid="preview-work"]').innerText()).includes("7.5"), "workability mean of 2 details");
-  expect((await page.locator('[data-testid="preview-work"]').innerText()).includes("not counted"), "below threshold not counted");
-  eq((await page.locator('[data-testid="preview-overall"]').innerText()).trim(), "7.3", "unchanged by uncounted workability");
+  await page.locator('[data-testid="rate-workability"] input[type="number"]').fill("9");
+  await page.locator('[data-testid="rate-workability"] input[type="number"]').blur();
+  expect((await page.locator('[data-testid="preview-work"]').innerText()).includes("9.0"), "workability is one score");
+  // (8.2 + 8.0 + 7 + 6 + 9) / 5 = 7.64
+  eq((await page.locator('[data-testid="preview-overall"]').innerText()).trim(), "7.6", "workability counts like any category");
+  await page.fill('[data-testid="work-note"]', "Two plugs by the window; Wi-Fi fine");
   await shot("02-rate");
   await page.click('[data-testid="save-ratings"]');
   await page.waitForURL("**/cafe/demo_7");
-  eq((await page.locator('[data-testid="overall-score"]').innerText()).trim(), "7.3", "detail shows saved score");
+  eq((await page.locator('[data-testid="overall-score"]').innerText()).trim(), "7.6", "detail shows saved score");
 });
 
 await test("ratings persist after refresh", async () => {
   await page.reload();
   await page.locator('[data-testid="overall-score"]').waitFor();
-  eq((await page.locator('[data-testid="overall-score"]').innerText()).trim(), "7.3", "after reload");
-  expect((await page.locator('[data-testid="workability-score"]').innerText()).toLowerCase().includes("incomplete"), "workability marked incomplete");
+  eq((await page.locator('[data-testid="overall-score"]').innerText()).trim(), "7.6", "after reload");
+  eq((await page.locator('[data-testid="workability-score"]').innerText()).trim(), "9.0", "workability score shown");
+  expect((await page.locator('[data-testid="work-note-view"]').innerText()).includes("Two plugs by the window"), "workability note shown");
 });
 
 await test("clearing a score removes it (not zero)", async () => {
   await page.goto(BASE + "/cafe/demo_7/rate");
   await page.locator('[data-testid="rate-value"]').getByRole("button", { name: "Clear" }).click();
+  await page.locator('[data-testid="rate-workability"]').getByRole("button", { name: "Clear" }).click();
   // (8.2 + 8 + 7) / 3 → below threshold
   eq((await page.locator('[data-testid="preview-overall"]').innerText()).trim(), "—", "3 categories → no overall");
   await page.click('[data-testid="save-ratings"]');
@@ -293,13 +295,13 @@ await test("discover: search and filters", async () => {
   await page.fill('[data-testid="discover-search"]', "");
   eq(await page.locator('[data-testid="work-min-8"]').count(), 0, "no workability score filter (scores come from ratings)");
   const all = await page.locator('[data-testid="cafe-card"]').count();
-  await page.getByRole("button", { name: "Strong Wi-Fi" }).click();
-  const wifi = await page.locator('[data-testid="cafe-card"]').count();
-  expect(wifi >= 6 && wifi < all, `Wi-Fi rated 7+ narrows the list (${all} → ${wifi})`);
-  expect((await page.locator('[data-testid="cafe-card"]', { hasText: "Café Ondine" }).count()) === 0, "Ondine (Wi-Fi 5) is filtered out");
-  await page.getByRole("button", { name: "Plenty of outlets" }).click();
+  eq(await page.getByRole("button", { name: "Strong Wi-Fi" }).count(), 0, "no detail-based working filters");
+  await page.getByLabel("Fully rated cafes").check();
+  const full = await page.locator('[data-testid="cafe-card"]').count();
+  expect(full >= 1 && full < all, `fully rated narrows the list (${all} → ${full})`);
+  await page.getByRole("button", { name: "laptop-friendly" }).click();
   const both = await page.locator('[data-testid="cafe-card"]').count();
-  expect(both >= 1 && both < wifi, `adding outlets narrows further (${wifi} → ${both})`);
+  expect(both >= 1 && both < full, `adding a characteristic narrows further (${full} → ${both})`);
   await shot("04-discover");
 });
 

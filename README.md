@@ -13,12 +13,12 @@ Built with Next.js 14 (App Router), TypeScript, Tailwind, Firebase Firestore, Go
 | Area | What it does |
 |---|---|
 | **Rankings** (home) | Overall leaderboard with photo, neighborhood, distance, workability and the cafe's two strongest categories. You can sort by Overall or any one category. Fully rated and provisional cafes are ranked in **separate tiers**. Side columns show top coffee, best workability, best atmosphere and recently added. The page also has a search box and shows the current starting location. |
-| **Discover** | One search box for the whole cafe collection: name, neighborhood, address, city or characteristic. Filter by price, overall score, workability, working traits (Wi-Fi, outlets, calm, seating, tables, linger-friendly), tags, "fully rated only" and "saved only"; sort five ways. Press Enter (or *Search Google*) to look up the same query on Google Places, inline below the journal results. |
+| **Discover** | One search box for the whole collection (name, neighborhood, address, city or characteristic), filters for price, characteristics, fully rated and saved, five sorts, and **Surprise me**: one random cafe at a time from the guide, or a Google cafe nearby that isn't in the guide yet. Search also looks on Google. |
 | **Nearby** | Open it and see cafes around the selected starting location, no setup. Shows six random picks (journal cafes and unrated Google cafes) with photo, rating and distance; **Shuffle** draws a new set and doesn't repeat a cafe until everything in range has been shown. *See all* lists every cafe in range by distance. The map always shows exactly the listed cafes; hovering or selecting syncs list and markers. Google-only cafes open their own page (`/place/[id]`) with *Add & rate*. On mobile there is a List/Map toggle. |
 | **Starting location** | Default is 10 Hudson Yards. You can search an address, landmark, business, neighborhood or city, or use your current location. You can save, switch and remove named locations. Radius options are 0.5, 1, 2, 5 and 10 mi (default 1). The location and radius are kept between visits. |
-| **Cafe detail** | Photo and gallery (with Google attribution), leaderboard position, overall score with its status, six category bars, and all six workability details with notes. Also price, hours, website, phone, distance and estimated walking time. The Google rating is shown in its own box. You can log visits (date, notes, observations, reasons to return, photos) and remove the cafe. |
-| **Rating sheet** | 0–10 slider plus a number box for each score, with an explicit *Not rated* state. You can add workability notes, edit tags, price and location fields. A live score preview updates as you type. Saves write only the fields you changed. |
-| **Compare** | Two to four cafes. Shows overall, the six categories, the six workability details, price and distance as bars. The better value in each row is highlighted in sage, and each cafe shows how many categories it leads. Missing values show as *Not rated* and never count as a win. The selection can be shared with `/compare?ids=a,b`. |
+| **Cafe detail** | Photo and gallery (with Google attribution), leaderboard position, overall score with its status, six category bars, and the workability score with its note. Also price, hours, website, phone, distance and estimated walking time. The Google rating is shown in its own box. You can log visits (date, notes, observations, reasons to return, photos) and remove the cafe. |
+| **Rating sheet** | 0–10 slider plus a number box for each score, with an explicit *Not rated* state. Workability is rated like the other five, with one note. You can edit tags, price and location fields. A live score preview updates as you type. Saves write only the fields you changed. |
+| **Compare** | Two to four cafes, measure by measure: overall, the six categories, price and distance as bars; the winner of each row is marked. Not in the main menu: reached from any cafe's compare button and the compare bar. |
 | **Saved** | Shared wishlist. Sort by overall, workability, coffee, date saved or name. You can save from any card, the map preview, the detail page or Google search ("Save for later"). |
 
 ## What counts as a cafe
@@ -38,15 +38,14 @@ All scoring lives in `src/lib/scoring.ts`, and the tests in `src/lib/__tests__/`
 
 - **Six primary categories**, each scored 0–10: Coffee, Food, Atmosphere, Service, Value, Workability.
 - **Overall** = the arithmetic mean of the *rated* primary categories. There are no weights, and intermediate values are not rounded. Scores are displayed to one decimal place.
-- **Workability** = the mean of its *rated* details: seating, power outlets, Wi-Fi, noise (higher = better for working), table space and time friendliness.
-- **Missing is never zero.** An unrated category or detail is left out of the mean. A score of 0 is a real rating.
+- **Workability** is one hand-rated 0–10 score like the others (how well the cafe works as a place to get things done), with one free-text note for Wi-Fi, outlets, seating, noise and so on.
+- **Missing is never zero.** An unrated category is left out of the mean. A score of 0 is a real rating.
 - **Completeness policy:**
-  - Workability counts as a rated primary category once **4 of its 6** details are rated. It is *complete* only when all 6 are rated.
-  - **Definitive**: all 6 categories are rated **and** workability is complete. Only these cafes appear in the main overall leaderboard.
+  - **Definitive**: all 6 categories are rated. Only these cafes appear in the main overall leaderboard.
   - **Provisional**: at least 4 of 6 categories are rated. These cafes are ranked in a separate, clearly marked tier and shown with a dotted clay underline and a "Provisional" tag.
   - **Insufficient**: fewer than 4 categories are rated. No overall score is published; the cafe is listed as "awaiting ratings".
 - Ties share a rank (1, 2, 2, 4).
-- Working traits (e.g. "Strong Wi-Fi") come **only from manual ratings ≥ 7**. Nothing is inferred from reviews.
+- *History:* workability used to be the mean of six detail scores. Those were retired; old records load with workability blank (to be re-rated) and their detail notes folded into the single workability note.
 
 ## Architecture
 
@@ -83,7 +82,7 @@ I reviewed `Sdrucker6637/bar-rating` and reused these patterns in adapted, indep
 
 What is different, and why:
 
-- **One document per cafe** (`wtj_cafes/{id}`) instead of one shared array document. Edits are **dotted-path field updates** (`ratings.coffee`, `workability.wifi.note`), so two people editing different fields can't overwrite each other, and there's no 1 MiB ceiling on the whole journal.
+- **One document per cafe** (`wtj_cafes/{id}`) instead of one shared array document. Edits are **dotted-path field updates** (`ratings.coffee`, `workNote`), so two people editing different fields can't overwrite each other, and there's no 1 MiB ceiling on the whole journal.
 - The **modular Firebase v10 SDK**, configured from env vars instead of a hard-coded config.
 - **Google Maps** with HTML overlay markers instead of Leaflet.
 - A completely **new visual system**.
@@ -94,12 +93,12 @@ All collections are prefixed `wtj_`, so they can never collide with the bar app'
 
 | Collection | Doc | Key fields |
 |---|---|---|
-| `wtj_cafes` | `p_<placeId>` (Google) or `c<random>` (manual) | `name, placeId, address, neighborhood, city, lat, lng, priceLevel (0–4\|null)`, `ratings {coffee, food, atmosphere, service, value}` (number\|null), `workability {seating, outlets, wifi, noise, tableSpace, timeFriendliness: {score, note}}`, `tags[]`, `saved, savedAt`, `google {rating, userRatingCount, mapsUri, website, phone, openingHours[], businessStatus, editorialSummary, types[], photos[], fetchedAt}`, `createdAt, updatedAt, ratedAt` |
+| `wtj_cafes` | `p_<placeId>` (Google) or `c<random>` (manual) | `name, placeId, address, neighborhood, city, lat, lng, priceLevel (0–4\|null)`, `ratings {coffee, food, atmosphere, service, value, workability}` (number\|null), `workNote` (string), legacy `workability {…details}` (read-only, not scored), `tags[]`, `saved, savedAt`, `google {rating, userRatingCount, mapsUri, website, phone, openingHours[], businessStatus, editorialSummary, types[], photos[], fetchedAt}`, `createdAt, updatedAt, ratedAt` |
 | `wtj_visits` | `v<random>` | `cafeId, date (yyyy-mm-dd), notes, observations, reasonsToReturn, createdAt` |
 | `wtj_photos` | `ph<random>` | `cafeId, visitId, dataUrl` (JPEG compressed in the browser to ≤ ~700 KB), `caption, createdAt` |
 | `wtj_placesCache` | hashed key | `at, key, json` — server cache of Google responses |
 
-- Overall and workability scores are **computed, not stored**, so they can never drift from the rules.
+- Overall scores and status are **computed, not stored**, so they can never drift from the rules.
 - Google facts sit in their own `google` object, separate from the site's ratings. Details are fetched once when a cafe is added and refreshed at most weekly when someone views it.
 - The **starting location, saved locations, radius and compare selection** are stored in each browser's localStorage, not in the shared database. A home or office address is personal, and the rest of the app has no login.
 

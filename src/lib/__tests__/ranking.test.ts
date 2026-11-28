@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyWorkability, newCafe } from "../cafeFactory";
+import { newCafe } from "../cafeFactory";
 import { winners } from "../compare";
 import { applyFilters, emptyFilters } from "../filters";
 import { haversineMeters, estimateWalkMinutes, fmtDistance } from "../geo";
@@ -7,19 +7,14 @@ import { buildLeaderboard, scoreAll, standingOf } from "../ranking";
 import { applyPatch } from "../data/store";
 import type { Cafe } from "../types";
 
-const full = (n: number) => {
-  const w = emptyWorkability();
-  Object.values(w).forEach((x) => (x.score = n));
-  return w;
-};
-const cafe = (name: string, r: Partial<Cafe["ratings"]>, work = emptyWorkability(), extra: Partial<Cafe> = {}) =>
-  newCafe({ name, ratings: { coffee: null, food: null, atmosphere: null, service: null, value: null, ...r }, workability: work, ...extra });
+const cafe = (name: string, r: Partial<Cafe["ratings"]>, extra: Partial<Cafe> = {}) =>
+  newCafe({ name, ratings: { coffee: null, food: null, atmosphere: null, service: null, value: null, workability: null, ...r }, ...extra });
 
-const A = cafe("Alpha", { coffee: 8, food: 8, atmosphere: 8, service: 8, value: 8 }, full(8)); // 8.0 definitive
-const B = cafe("Bravo", { coffee: 9, food: 9, atmosphere: 9, service: 9 }, emptyWorkability()); // 9.0 provisional (4)
-const C = cafe("Charlie", { coffee: 7, food: 7, atmosphere: 7, service: 7, value: 7 }, full(7)); // 7.0 definitive
+const A = cafe("Alpha", { coffee: 8, food: 8, atmosphere: 8, service: 8, value: 8, workability: 8 }); // 8.0 definitive
+const B = cafe("Bravo", { coffee: 9, food: 9, atmosphere: 9, service: 9 }); // 9.0 provisional (4)
+const C = cafe("Charlie", { coffee: 7, food: 7, atmosphere: 7, service: 7, value: 7, workability: 7 }); // 7.0 definitive
 const D = cafe("Delta", { coffee: 10 }); // insufficient
-const E = cafe("Echo", { coffee: 8, food: 8, atmosphere: 8, service: 8, value: 8 }, full(8)); // tie with Alpha
+const E = cafe("Echo", { coffee: 8, food: 8, atmosphere: 8, service: 8, value: 8, workability: 8 }); // tie with Alpha
 
 describe("leaderboard", () => {
   const board = buildLeaderboard(scoreAll([A, B, C, D, E]));
@@ -40,11 +35,11 @@ describe("leaderboard", () => {
     const coffee = buildLeaderboard(scoreAll([A, B, C, D]), "coffee");
     expect(coffee.definitive.map((r) => r.cafe.name)).toEqual(["Delta", "Bravo", "Alpha", "Charlie"]);
   });
-  it("marks partial workability as provisional on the workability board", () => {
-    const partial = cafe("Foxtrot", {}, { ...emptyWorkability(), seating: { score: 9, note: "" }, outlets: { score: 9, note: "" }, wifi: { score: 9, note: "" }, noise: { score: 9, note: "" } });
-    const wb = buildLeaderboard(scoreAll([A, partial]), "workability");
-    expect(wb.definitive.map((r) => r.cafe.name)).toEqual(["Alpha"]);
-    expect(wb.provisional.map((r) => r.cafe.name)).toEqual(["Foxtrot"]);
+  it("ranks workability as one score, with unrated cafes left off", () => {
+    const f = cafe("Foxtrot", { workability: 9 });
+    const wb = buildLeaderboard(scoreAll([A, B, f]), "workability");
+    expect(wb.definitive.map((r) => r.cafe.name)).toEqual(["Foxtrot", "Alpha"]);
+    expect(wb.unranked.map((s) => s.cafe.name)).toEqual(["Bravo"]);
   });
 });
 
@@ -67,11 +62,9 @@ describe("filters", () => {
     expect(applyFilters(list, { ...emptyFilters(), text: "chelsea" }).map((s) => s.cafe.name)).toEqual(["Alpha"]);
     expect(applyFilters(list, { ...emptyFilters(), text: "pour over" }).map((s) => s.cafe.name)).toEqual(["Alpha"]);
   });
-  it("filters by price, workability and completeness", () => {
+  it("filters by price, completeness and saved", () => {
     expect(applyFilters(list, { ...emptyFilters(), prices: [1] }).map((s) => s.cafe.name)).toEqual(["Charlie"]);
-    expect(applyFilters(list, { ...emptyFilters(), minWorkability: 7.5 }).map((s) => s.cafe.name)).toEqual(["Alpha"]);
     expect(applyFilters(list, { ...emptyFilters(), completeOnly: true }).map((s) => s.cafe.name)).toEqual(["Alpha", "Charlie"]);
-    expect(applyFilters(list, { ...emptyFilters(), traits: ["wifi"] }).map((s) => s.cafe.name)).toEqual(["Alpha", "Charlie"]);
     expect(applyFilters(list, { ...emptyFilters(), savedOnly: true }).map((s) => s.cafe.name)).toEqual(["Alpha"]);
   });
 });
@@ -90,10 +83,11 @@ describe("geo", () => {
 
 describe("store patching", () => {
   it("applies dotted-path patches without touching sibling fields", () => {
-    const out = applyPatch(A, { "ratings.coffee": 5, "workability.wifi.note": "fast" });
+    const out = applyPatch(A, { "ratings.coffee": 5, workNote: "fast Wi-Fi" });
     expect(out.ratings.coffee).toBe(5);
     expect(out.ratings.food).toBe(8);
-    expect(out.workability.wifi).toEqual({ score: 8, note: "fast" });
+    expect(out.ratings.workability).toBe(8);
+    expect(out.workNote).toBe("fast Wi-Fi");
     expect(A.ratings.coffee).toBe(8);
   });
 });

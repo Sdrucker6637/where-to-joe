@@ -162,7 +162,7 @@ export default function RankingsPage() {
             </li>
           ) : board.definitive.length === 0 ? (
             <li className="list-none border-t border-espresso/20 py-6 text-[16px] text-roast">
-              No cafe is fully rated yet. A definitive rank needs all six measures, including every workability detail.
+              No cafe is fully rated yet. A definitive rank needs all six measures.
             </li>
           ) : (
             rest.map((e) => <LeaderboardRow key={e.cafe.id} entry={e} sortKey={sortKey} tied={isTied(board.definitive, e)} />)
@@ -179,7 +179,7 @@ export default function RankingsPage() {
               <p className="max-w-md text-[15px] text-roast">
                 {sortKey === "overall"
                   ? `Rated on at least ${MIN_CATEGORIES_PROVISIONAL} of the six measures, but not all. Ranked apart until the circle finishes.`
-                  : "Workability rests on fewer than all six details. Ranked apart until it's complete."}
+                  : "Ranked apart until the circle finishes rating them."}
               </p>
             </div>
             <ol aria-label={`${label} leaderboard, provisional`} data-testid="board-provisional" className="mt-4 [&>li:first-child]:border-t-espresso/40">

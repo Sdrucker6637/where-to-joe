@@ -10,11 +10,10 @@ import SurprisePick from "@/components/SurprisePick";
 import { EmptyState, LoadingRows } from "@/components/States";
 import { useCafes } from "@/lib/cafes-context";
 import { PRICE_LABELS } from "@/lib/categories";
-import { applyFilters, emptyFilters, TRAIT_LABELS, TRAIT_THRESHOLD, type CafeFilters } from "@/lib/filters";
+import { applyFilters, emptyFilters, type CafeFilters } from "@/lib/filters";
 import { distanceTo } from "@/lib/geo";
 import { useLocation } from "@/lib/location-context";
 import type { ScoredCafe } from "@/lib/ranking";
-import type { WorkSubcategory } from "@/lib/types";
 import { useMedia } from "@/lib/useMedia";
 
 type Sort = "overall" | "workability" | "distance" | "name" | "recent";
@@ -59,13 +58,6 @@ function FilterPanel({ f, setF, allTags }: { f: CafeFilters; setF: React.Dispatc
         {[1, 2, 3, 4].map((p) => (
           <button key={p} className={`chip ${f.prices.includes(p) ? "chip-on" : ""}`} aria-pressed={f.prices.includes(p)} onClick={() => set("prices", toggleIn(f.prices, p))}>
             {PRICE_LABELS[p]}
-          </button>
-        ))}
-      </Group>
-      <Group legend="For working" hint={`From the circle's own ratings of ${TRAIT_THRESHOLD}+ only, never inferred.`}>
-        {(Object.keys(TRAIT_LABELS) as WorkSubcategory[]).map((t) => (
-          <button key={t} className={`chip ${f.traits.includes(t) ? "chip-on" : ""}`} aria-pressed={f.traits.includes(t)} onClick={() => set("traits", toggleIn(f.traits, t))}>
-            {TRAIT_LABELS[t]}
           </button>
         ))}
       </Group>
@@ -115,7 +107,7 @@ export default function DiscoverPage() {
 
   const results = useMemo(() => sortList(applyFilters(scored, f), sort, location), [scored, f, sort, location]);
   const activeCount =
-    f.prices.length + (f.minOverall !== null ? 1 : 0) + (f.minWorkability !== null ? 1 : 0) + (f.completeOnly ? 1 : 0) + f.traits.length + f.tags.length + (f.savedOnly ? 1 : 0);
+    f.prices.length + (f.completeOnly ? 1 : 0) + f.tags.length + (f.savedOnly ? 1 : 0);
   const clear = () => setF((x) => ({ ...emptyFilters(), text: x.text }));
 
   useEffect(() => {
@@ -209,7 +201,6 @@ export default function DiscoverPage() {
                 <Icon name="sliders" size={15} /> Filters{activeCount ? ` (${activeCount})` : ""}
               </button>
               <button className={`chip shrink-0 ${f.completeOnly ? "chip-on" : ""}`} aria-pressed={f.completeOnly} onClick={() => set("completeOnly", !f.completeOnly)}>Fully rated</button>
-              <button className={`chip shrink-0 ${f.traits.includes("wifi") ? "chip-on" : ""}`} aria-pressed={f.traits.includes("wifi")} onClick={() => set("traits", toggleIn(f.traits, "wifi"))}>Strong Wi-Fi</button>
               <button className={`chip shrink-0 ${f.savedOnly ? "chip-on" : ""}`} aria-pressed={f.savedOnly} onClick={() => set("savedOnly", !f.savedOnly)}>Saved</button>
             </div>
           )}

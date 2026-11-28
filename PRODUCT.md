@@ -16,12 +16,12 @@ Where to Joe? is a shared cafe journal with a real rating engine. The circle rat
 
 ## Positioning
 
-These are the circle's own ratings, not crowd reviews. Scores are hand-entered, missing scores never count as zero, and a cafe only earns a definitive rank once every category and every workability detail is rated; partially rated cafes are ranked separately as provisional. Google data (ratings, hours, photos) is shown but always kept apart from the journal's own scores. Only businesses that function as cafes qualify: no gas stations, convenience stores or fast food.
+These are the circle's own ratings, not crowd reviews. Scores are hand-entered, missing scores never count as zero, and a cafe only earns a definitive rank once all six categories are rated; partially rated cafes are ranked separately as provisional. Google data (ratings, hours, photos) is shown but always kept apart from the journal's own scores. Only businesses that function as cafes qualify: no gas stations, convenience stores or fast food.
 
 ## Operating Context
 
 - Mostly phones, on the street, choosing nearby: Nearby shows random picks around a chosen starting location with a map, and Shuffle draws a different set.
-- At home or a desk: rating a cafe after a visit (0–10 per category, workability broken into six details with notes), logging visits with photos, comparing two to four cafes, browsing the full collection.
+- At home or a desk: rating a cafe after a visit (0–10 per category, workability included, with a workability note), logging visits with photos, comparing two to four cafes, browsing the full collection.
 - No accounts: anyone with the link can rate and edit; data is shared through Firestore, or kept in the browser in local mode.
 - Starting location defaults to 10 Hudson Yards, New York, and can be searched, set from the device, and saved.
 

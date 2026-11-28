@@ -98,7 +98,7 @@ export function FeatureEntry({ entry, sortKey, tied = false, className = "" }: {
               <span className="mr-1 text-terracotta">&ldquo;</span>{note}.<span className="text-terracotta">&rdquo;</span>
             </p>
           )}
-          <div className="mt-auto pt-8"><ScoreStrip categories={score.categories} workIncomplete={!score.workability.complete} /></div>
+          <div className="mt-auto pt-8"><ScoreStrip categories={score.categories} /></div>
         </div>
         <div className={`relative md:min-h-[26rem] ${hasPhoto(cafe) ? "min-h-[14rem]" : "hidden md:block"}`}>
           {hasPhoto(cafe) ? (
@@ -149,10 +149,10 @@ export default function LeaderboardRow({ entry, sortKey = "overall", tied = fals
             <Meta s={entry} walk={false} />
             {note && <span className="voice hidden text-[16px] text-roast sm:inline"> · {note}</span>}
           </p>
-          {provisional && <div className="mt-1.5"><StatusTag status={score.status} rated={score.ratedCount} total={score.total} workRated={score.workability.ratedCount} /></div>}
+          {provisional && <div className="mt-1.5"><StatusTag status={score.status} rated={score.ratedCount} total={score.total} /></div>}
           <div className="mt-2 max-w-[17rem] lg:hidden"><MiniLine categories={score.categories} /></div>
         </div>
-        <div className="hidden lg:block"><ScoreStrip categories={score.categories} workIncomplete={!score.workability.complete} compact /></div>
+        <div className="hidden lg:block"><ScoreStrip categories={score.categories} compact /></div>
         <div className="justify-self-end">
           <OverallMark value={entry.value} status={provisional ? "provisional" : "definitive"} size="sm" label={sortKey === "overall" ? "Overall" : CATEGORY_META[sortKey].label} />
         </div>

@@ -7,7 +7,7 @@ import PageHeader from "@/components/PageHeader";
 import { OverallMark } from "@/components/Score";
 import { EmptyState } from "@/components/States";
 import { useCafes } from "@/lib/cafes-context";
-import { CATEGORY_META, WORK_META, catColor, priceLabel } from "@/lib/categories";
+import { CATEGORY_META, catColor, priceLabel } from "@/lib/categories";
 import { MAX_COMPARE, useCompare } from "@/lib/compare-context";
 import { winners } from "@/lib/compare";
 import { matchesText } from "@/lib/filters";
@@ -15,7 +15,7 @@ import { distanceTo, fmtDistance } from "@/lib/geo";
 import { useLocation } from "@/lib/location-context";
 import type { ScoredCafe } from "@/lib/ranking";
 import { fmtScore, isRated } from "@/lib/scoring";
-import { DIRECT_CATEGORIES, PRIMARY_CATEGORIES, WORK_SUBCATEGORIES, type PrimaryCategory } from "@/lib/types";
+import { DIRECT_CATEGORIES, PRIMARY_CATEGORIES, type PrimaryCategory } from "@/lib/types";
 
 interface Metric {
   key: string;
@@ -42,7 +42,7 @@ function Letter({ i, size = "sm" }: { i: number; size?: "sm" | "lg" }) {
 function MetricBlock({ m, cafes }: { m: Metric; cafes: ScoredCafe[] }) {
   const win = winners(m.values, m.better);
   // The winning bar prints in the measure's own ink; others stay neutral.
-  const ink = (PRIMARY_CATEGORIES as readonly string[]).includes(m.key) ? catColor(m.key as PrimaryCategory) : m.key.startsWith("w-") ? catColor("workability") : "rgb(var(--olive))";
+  const ink = (PRIMARY_CATEGORIES as readonly string[]).includes(m.key) ? catColor(m.key as PrimaryCategory) : "rgb(var(--olive))";
   const max = m.max ?? 10;
   return (
     <div className="grid gap-x-6 border-b border-line py-4 md:grid-cols-[12rem_1fr]" data-testid={`metric-${m.key}`}>
@@ -95,10 +95,7 @@ export default function ComparePage() {
         key: "workability",
         label: "Workability",
         values: cafes.map((s) => s.score.categories.workability),
-        strong: true,
-        note: (i: number) => (cafes[i].score.workability.complete ? null : "Not all workability details rated"),
       },
-      ...WORK_SUBCATEGORIES.map((k) => ({ key: `w-${k}`, label: `— ${WORK_META[k].label}`, values: cafes.map((s) => s.cafe.workability[k].score) })),
       { key: "price", label: "Price level", values: cafes.map((s) => s.cafe.priceLevel), max: 4, better: "lower" as const, display: (v) => priceLabel(v) },
       { key: "distance", label: `Distance from ${location.label}`, values: dist, max: maxDist, better: "lower" as const, display: (v) => fmtDistance(v) },
     ];
@@ -113,7 +110,6 @@ export default function ComparePage() {
   return (
     <div>
       <PageHeader
-        folio="04"
         title={<>Compare, <span className="voice">side by side</span></>}
         intro={<>Two to {MAX_COMPARE} cafes, measure by measure. The inked bar and star mark the stronger cafe in each row; unrated measures are left out, never scored as zero.</>}
       />
@@ -175,10 +171,6 @@ export default function ComparePage() {
           <section className="mt-12" aria-labelledby="cmp-cat">
             <h2 id="cmp-cat" className="section-title border-b-2 border-espresso pb-2">Overall <span className="voice">and the six measures</span></h2>
             {metrics.filter((m) => m.key === "overall" || (DIRECT_CATEGORIES as readonly string[]).includes(m.key) || m.key === "workability").map((m) => <MetricBlock key={m.key} m={m} cafes={cafes} />)}
-          </section>
-          <section className="mt-12" aria-labelledby="cmp-work">
-            <h2 id="cmp-work" className="section-title border-b-2 border-espresso pb-2">Workability, <span className="voice">detail by detail</span></h2>
-            {metrics.filter((m) => m.key.startsWith("w-")).map((m) => <MetricBlock key={m.key} m={{ ...m, label: m.label.replace("— ", "") }} cafes={cafes} />)}
           </section>
           <section className="mt-12" aria-labelledby="cmp-prac">
             <h2 id="cmp-prac" className="section-title border-b-2 border-espresso pb-2">Price <span className="voice">and distance</span></h2>

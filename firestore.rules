@@ -7,8 +7,10 @@ service cloud.firestore {
       return (v == null) || ((v is number) && v >= 0 && v <= 10);
     }
 
+    // Legacy six-detail workability: optional now (workability is one score
+    // in ratings), but must still be well-formed where present.
     function validWork(w) {
-      return (w is map)
+      return (w == null) || (w is map)
         && isScore(w.seating.score)
         && isScore(w.outlets.score)
         && isScore(w.wifi.score)
@@ -23,7 +25,12 @@ service cloud.firestore {
         && isScore(r.food)
         && isScore(r.atmosphere)
         && isScore(r['service'])
-        && isScore(r.value);
+        && isScore(r.value)
+        && isScore(r.get('workability', null));
+    }
+
+    function validWorkNote(n) {
+      return (n is string) && n.size() <= 1000;
     }
 
     function validPrice(p) {
@@ -35,7 +42,8 @@ service cloud.firestore {
         && d.name.size() > 0
         && d.name.size() <= 120
         && validRatings(d.ratings)
-        && validWork(d.workability)
+        && validWork(d.get('workability', null))
+        && validWorkNote(d.get('workNote', ''))
         && (d.tags is list)
         && d.tags.size() <= 12
         && validPrice(d.priceLevel)

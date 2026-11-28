@@ -9,18 +9,18 @@ import { CategoryDot, ScoreNumeral, StatusTag } from "@/components/Score";
 import PageHeader from "@/components/PageHeader";
 import { ErrorNote, LoadingRows, NotFoundCafe } from "@/components/States";
 import { useCafes } from "@/lib/cafes-context";
-import { CATEGORY_META, PRICE_LABELS, WORK_META, catColor } from "@/lib/categories";
+import { CATEGORY_META, PRICE_LABELS, catColor } from "@/lib/categories";
 import type { CafePatch } from "@/lib/data/store";
-import { fmtScore, MIN_WORK_SUBS_FOR_CATEGORY, scoreCafe } from "@/lib/scoring";
-import { DIRECT_CATEGORIES, WORK_SUBCATEGORIES, type Cafe } from "@/lib/types";
+import { fmtScore, scoreCafe } from "@/lib/scoring";
+import { PRIMARY_CATEGORIES, type Cafe } from "@/lib/types";
 import { useDocTitle } from "@/lib/useDocTitle";
 import { useMedia } from "@/lib/useMedia";
 
-type Draft = Pick<Cafe, "ratings" | "workability" | "tags" | "neighborhood" | "city" | "address" | "priceLevel">;
+type Draft = Pick<Cafe, "ratings" | "workNote" | "tags" | "neighborhood" | "city" | "address" | "priceLevel">;
 
 const pick = (c: Cafe): Draft => structuredClone({
   ratings: c.ratings,
-  workability: c.workability,
+  workNote: c.workNote,
   tags: c.tags,
   neighborhood: c.neighborhood,
   city: c.city,
@@ -31,11 +31,8 @@ const pick = (c: Cafe): Draft => structuredClone({
 /** Field-level diff so concurrent editors only overwrite what they changed. */
 function diff(before: Draft, after: Draft): CafePatch {
   const p: CafePatch = {};
-  for (const k of DIRECT_CATEGORIES) if (before.ratings[k] !== after.ratings[k]) p[`ratings.${k}`] = after.ratings[k];
-  for (const k of WORK_SUBCATEGORIES) {
-    if (before.workability[k].score !== after.workability[k].score) p[`workability.${k}.score`] = after.workability[k].score;
-    if (before.workability[k].note !== after.workability[k].note) p[`workability.${k}.note`] = after.workability[k].note;
-  }
+  for (const k of PRIMARY_CATEGORIES) if (before.ratings[k] !== after.ratings[k]) p[`ratings.${k}`] = after.ratings[k];
+  if (before.workNote !== after.workNote) p.workNote = after.workNote;
   if (before.tags.join("|") !== after.tags.join("|")) p.tags = after.tags;
   for (const k of ["neighborhood", "city", "address", "priceLevel"] as const) if (before[k] !== after[k]) p[k] = after[k];
   return p;
@@ -67,9 +64,7 @@ export default function RatePage({ params }: { params: { id: string } }) {
   if (!draft || !original || !preview) return null;
 
   const c = s.cafe;
-  const setRating = (k: (typeof DIRECT_CATEGORIES)[number], v: number | null) => setDraft((d) => d && { ...d, ratings: { ...d.ratings, [k]: v } });
-  const setWork = (k: (typeof WORK_SUBCATEGORIES)[number], patch: Partial<{ score: number | null; note: string }>) =>
-    setDraft((d) => d && { ...d, workability: { ...d.workability, [k]: { ...d.workability[k], ...patch } } });
+  const setRating = (k: (typeof PRIMARY_CATEGORIES)[number], v: number | null) => setDraft((d) => d && { ...d, ratings: { ...d.ratings, [k]: v } });
 
   function addTags(raw: string) {
     const next = raw
@@ -93,7 +88,7 @@ export default function RatePage({ params }: { params: { id: string } }) {
     setErr(null);
     try {
       if (Object.keys(patch).length) {
-        const rated = DIRECT_CATEGORIES.some((k) => draft.ratings[k] !== null) || WORK_SUBCATEGORIES.some((k) => draft.workability[k].score !== null);
+        const rated = PRIMARY_CATEGORIES.some((k) => draft.ratings[k] !== null);
         await update(c.id, { ...patch, ratedAt: rated ? Date.now() : null });
       }
       router.push(`/cafe/${c.id}`);
@@ -120,31 +115,24 @@ export default function RatePage({ params }: { params: { id: string } }) {
       <div className="grid gap-10 py-8 pb-28 lg:grid-cols-[minmax(0,1fr)_18rem] lg:pb-12">
         <div className="space-y-10">
           <section aria-labelledby="primary-h">
-            <h2 id="primary-h" className="section-title border-b-2 border-espresso pb-2">The five direct measures</h2>
+            <h2 id="primary-h" className="section-title border-b-2 border-espresso pb-2">The six <span className="voice">measures</span></h2>
             <div className="divide-y divide-line">
-              {DIRECT_CATEGORIES.map((k) => (
-                <ScoreInput key={k} label={CATEGORY_META[k].label} hint={CATEGORY_META[k].blurb} value={draft.ratings[k]} onChange={(v) => setRating(k, v)} testId={`rate-${k}`} color={catColor(k)} />
-              ))}
-            </div>
-          </section>
-
-          <section aria-labelledby="work-h">
-            <div className="flex items-baseline justify-between border-b-2 border-espresso pb-2">
-              <h2 id="work-h" className="section-title">Workability, in six details</h2>
-              <span className="text-[15px] text-muted"><span className="figure mr-1 text-[22px] text-espresso">{preview.workability.ratedCount} of 6</span> rated</span>
-            </div>
-            <p className="mt-2 text-[15px] text-muted">
-              The sixth category is the mean of these six. Rate only what you&apos;ve verified: Wi-Fi, outlets, seating and noise are never assumed from reviews.
-              It counts toward the overall score once {MIN_WORK_SUBS_FOR_CATEGORY} details are rated.
-            </p>
-            <div className="mt-4 space-y-3">
-              {WORK_SUBCATEGORIES.map((k) => (
-                <div key={k} className="rounded-sm bg-sage-wash px-4 pb-4">
-                  <ScoreInput label={WORK_META[k].label} hint={WORK_META[k].hint} value={draft.workability[k].score} onChange={(v) => setWork(k, { score: v })} testId={`work-${k}`} color="rgb(var(--cat-workability))" />
-                  <label className="block">
-                    <span className="sr-only">{WORK_META[k].label} note</span>
-                    <input className="input !py-2 !text-[15px]" placeholder={WORK_META[k].placeholder} value={draft.workability[k].note} maxLength={280} onChange={(e) => setWork(k, { note: e.target.value })} />
-                  </label>
+              {PRIMARY_CATEGORIES.map((k) => (
+                <div key={k}>
+                  <ScoreInput label={CATEGORY_META[k].label} hint={CATEGORY_META[k].blurb} value={draft.ratings[k]} onChange={(v) => setRating(k, v)} testId={`rate-${k}`} color={catColor(k)} />
+                  {k === "workability" && (
+                    <label className="block pb-4">
+                      <span className="mb-1 block text-[14px] font-semibold text-espresso">Workability note</span>
+                      <textarea
+                        className="input min-h-[5.5rem] !text-[15px]"
+                        placeholder="Wi-Fi, outlets, seating, noise, how long you can stay…"
+                        value={draft.workNote}
+                        maxLength={1000}
+                        onChange={(e) => setDraft({ ...draft, workNote: e.target.value })}
+                        data-testid="work-note"
+                      />
+                    </label>
+                  )}
                 </div>
               ))}
             </div>
@@ -190,18 +178,11 @@ export default function RatePage({ params }: { params: { id: string } }) {
             <div className="rounded-sm border border-sage-deep/40 bg-sage-wash p-5" aria-live="polite">
               <p className="text-[15px] font-semibold text-espresso">Live score</p>
               <div className="mt-2" data-testid="preview-overall"><ScoreNumeral value={preview.overall} status={preview.status} size="xl" /></div>
-              <div className="mt-2"><StatusTag status={preview.status} rated={preview.ratedCount} total={preview.total} workRated={preview.workability.ratedCount} /></div>
+              <div className="mt-2"><StatusTag status={preview.status} rated={preview.ratedCount} total={preview.total} /></div>
               <dl className="mt-4 divide-y divide-sage-deep/20 border-t border-sage-deep/30 text-[15px]">
-                {DIRECT_CATEGORIES.map((k) => (
-                  <div key={k} className="flex items-center justify-between py-1.5"><dt className="flex items-center gap-2 text-roast"><CategoryDot k={k} />{CATEGORY_META[k].label}</dt><dd className="figure text-[18px]">{fmtScore(preview.categories[k])}</dd></div>
+                {PRIMARY_CATEGORIES.map((k) => (
+                  <div key={k} className="flex items-center justify-between py-1.5"><dt className="flex items-center gap-2 text-roast"><CategoryDot k={k} />{CATEGORY_META[k].label}</dt><dd className="figure text-[18px]" data-testid={k === "workability" ? "preview-work" : undefined}>{fmtScore(preview.categories[k])}</dd></div>
                 ))}
-                <div className="flex items-center justify-between py-1.5">
-                  <dt className="flex items-center gap-2 text-roast"><CategoryDot k="workability" />Workability</dt>
-                  <dd className="figure text-[18px]" data-testid="preview-work">
-                    {fmtScore(preview.workability.score)}
-                    {preview.workability.score !== null && !preview.workability.countsAsCategory && <span className="font-sans text-[13px] font-normal text-caramel-ink"> (not counted)</span>}
-                  </dd>
-                </div>
               </dl>
               {err && <div className="mt-4"><ErrorNote>{err}</ErrorNote></div>}
               <div className="mt-5 flex gap-2">
@@ -221,8 +202,7 @@ export default function RatePage({ params }: { params: { id: string } }) {
                 <p className="flex items-baseline gap-2">
                   <span data-testid="preview-overall"><ScoreNumeral value={preview.overall} status={preview.status} size="md" /></span>
                   <span className="truncate text-[13px] text-roast" data-testid="preview-work">
-                    Work {fmtScore(preview.workability.score)}
-                    {preview.workability.score !== null && !preview.workability.countsAsCategory && " (not counted)"}
+                    Work {fmtScore(preview.categories.workability)}
                   </span>
                 </p>
               </div>
