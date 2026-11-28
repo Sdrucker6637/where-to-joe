@@ -43,7 +43,7 @@ const toggleIn = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x 
 function Group({ legend, hint, children }: { legend: string; hint?: string; children: React.ReactNode }) {
   return (
     <fieldset>
-      <legend className="text-[15px] font-semibold text-espresso">{legend}</legend>
+      <legend className="dept text-[15px] text-espresso">{legend}</legend>
       {hint && <p className="mt-0.5 text-[13px] text-muted">{hint}</p>}
       <div className="mt-2 flex flex-wrap gap-1.5">{children}</div>
     </fieldset>
@@ -93,7 +93,7 @@ function FilterPanel({ f, setF, allTags }: { f: CafeFilters; setF: React.Dispatc
         </Group>
       )}
       <fieldset className="space-y-2">
-        <legend className="mb-1 text-[15px] font-semibold text-espresso">Show only</legend>
+        <legend className="dept mb-1 text-[15px] text-espresso">Show only</legend>
         <label className="flex min-h-[2.25rem] items-center gap-2.5 text-[15px]">
           <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--olive))]" checked={f.completeOnly} onChange={(e) => set("completeOnly", e.target.checked)} />
           Fully rated cafes
@@ -145,22 +145,21 @@ export default function DiscoverPage() {
   return (
     <div>
       <PageHeader
-        tone="sage"
-        title="Discover"
-        intro="Every cafe in the guide, searchable by name, neighborhood, street or trait. Press Enter to look on Google too."
+        folio="02"
+        title={<>Discover <span className="voice">the whole guide</span></>}
+        intro="Every cafe the circle has logged, by name, neighborhood, street or trait. Press Enter to look further, on Google."
       >
         <form
           role="search"
-          className="relative block max-w-2xl"
+          className="relative block max-w-3xl"
           onSubmit={(e) => {
             e.preventDefault();
             searchGoogle();
           }}
         >
           <label htmlFor="discover-q" className="sr-only">Search cafes</label>
-          <Icon name="search" size={19} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-olive" />
           <input
-            className="input !py-3 !pl-11"
+            className="field-line"
             id="discover-q"
             type="search"
             value={f.text}
@@ -178,7 +177,7 @@ export default function DiscoverPage() {
         {wide && (
           <aside aria-label="Filters" className="self-start lg:sticky lg:top-24">
             <div className="mb-5 flex items-baseline justify-between border-b border-line pb-2">
-              <h2 className="font-serif text-[24px] leading-none">Filters</h2>
+              <h2 className="voice text-[28px] leading-none">Filters</h2>
               {activeCount > 0 && (
                 <button className="text-[14px] font-semibold text-olive underline underline-offset-2" onClick={clear}>Clear {activeCount}</button>
               )}
@@ -201,9 +200,9 @@ export default function DiscoverPage() {
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-espresso pb-2">
+          <div className="flex flex-wrap items-end justify-between gap-3 border-b-[3px] border-espresso pb-2">
             <p className="text-[15px] text-roast" aria-live="polite" data-testid="discover-count">
-              <span className="figure mr-1 text-[30px] text-espresso">{results.length}</span> of {cafes.length} cafes
+              <span className="figure mr-1.5 text-[44px] text-espresso">{results.length}</span>of {cafes.length} cafes
             </p>
             <label className="flex items-center gap-2 text-[14px] text-roast">
               Sort
@@ -240,9 +239,9 @@ export default function DiscoverPage() {
 
           {/* Google results for the same query — no second search box. */}
           {googleQuery ? (
-            <section className="mt-10 border border-sage-deep/40 bg-sage-wash p-4 sm:p-6" aria-labelledby="google-title" data-testid="discover-google">
+            <section className="relative mt-12 overflow-hidden bg-sage-wash p-4 sm:p-7" aria-labelledby="google-title" data-testid="discover-google">
               <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                <h2 id="google-title" className="font-serif text-[26px] leading-tight">On Google: “{googleQuery}”</h2>
+                <h2 id="google-title" className="font-serif text-[28px] font-medium leading-tight">Further afield, <span className="voice">on Google</span>: “{googleQuery}”</h2>
                 <button className="text-[14px] font-semibold text-roast underline underline-offset-2" onClick={() => setGoogleQuery(null)}>Hide</button>
               </div>
               <GoogleCafeSearch query={googleQuery} />
@@ -284,7 +283,7 @@ export default function DiscoverPage() {
           <button className="absolute inset-0 bg-espresso/40" aria-label="Close filters" onClick={() => setSheet(false)} />
           <div className="relative max-h-[85dvh] overflow-y-auto rounded-t-lg bg-paper px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-4 shadow-float">
             <div className="sticky top-0 -mx-5 mb-4 flex items-center justify-between border-b border-line bg-paper px-5 pb-3">
-              <h2 className="font-serif text-[24px] leading-none">Filters</h2>
+              <h2 className="voice text-[28px] leading-none">Filters</h2>
               <div className="flex items-center gap-1">
                 {activeCount > 0 && <button className="btn-ghost btn-sm" onClick={clear}>Clear {activeCount}</button>}
                 <button className="btn-primary btn-sm" onClick={() => setSheet(false)} autoFocus>

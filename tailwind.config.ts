@@ -24,6 +24,7 @@ const config: Config = {
       fontFamily: {
         serif: ["var(--font-serif)", "Georgia", "serif"],
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        display: ["var(--font-display)", "Arial Narrow", "sans-serif"],
       },
       fontSize: {
         // Role scale. Serif roles carry names and titles; the sans carries the UI.
@@ -31,7 +32,7 @@ const config: Config = {
         small: ["0.875rem", { lineHeight: "1.4" }], // 14px
         title: ["1.375rem", { lineHeight: "1.1" }], // 22px — cafe names in lists
         headline: ["2rem", { lineHeight: "1.05" }], // 32px — section titles
-        display: ["clamp(2.25rem, 4.5vw, 3.75rem)", { lineHeight: "1", letterSpacing: "-0.015em" }],
+        display: ["clamp(2.5rem, 5vw, 4.25rem)", { lineHeight: "0.98", letterSpacing: "-0.02em" }],
       },
       borderRadius: { DEFAULT: "2px", sm: "2px", md: "6px", lg: "10px" },
       maxWidth: { page: "1200px" },

@@ -5,7 +5,7 @@ import { priceLabel } from "@/lib/categories";
 import { distanceTo, fmtDistance, fmtWalk } from "@/lib/geo";
 import { useLocation } from "@/lib/location-context";
 import type { ScoredCafe } from "@/lib/ranking";
-import CafeImage from "./CafeImage";
+import CafeImage, { hasPhoto } from "./CafeImage";
 import { CompareToggle, SaveButton } from "./CafeActions";
 import Icon from "./Icon";
 import { placeLine, strengthLabel } from "./LeaderboardRow";
@@ -17,14 +17,20 @@ export default function CafeCard({ s }: { s: ScoredCafe }) {
   const { cafe, score } = s;
   const d = distanceTo(location, cafe);
   const note = strengthLabel(s);
+  const photo = hasPhoto(cafe);
   return (
-    <article className="group relative grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 border-b border-line py-5 sm:grid-cols-[10rem_minmax(0,1fr)_auto] sm:gap-x-6" data-testid="cafe-card">
-      <Link href={`/cafe/${cafe.id}`} tabIndex={-1} aria-hidden="true" className="relative block self-start overflow-hidden sm:row-span-2">
-        <CafeImage cafe={cafe} width={420} className="aspect-square w-full transition-transform duration-700 [transition-timing-function:var(--ease-out)] group-hover:scale-[1.03] sm:aspect-[4/3]" />
-      </Link>
+    <article
+      className={`group relative grid gap-x-4 gap-y-3 border-b border-espresso/20 py-6 sm:gap-x-7 ${photo ? "grid-cols-[5.5rem_minmax(0,1fr)] sm:grid-cols-[11rem_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)] sm:grid-cols-[minmax(0,1fr)_auto]"}`}
+      data-testid="cafe-card"
+    >
+      {photo && (
+        <Link href={`/cafe/${cafe.id}`} tabIndex={-1} aria-hidden="true" className="relative block self-start overflow-hidden sm:row-span-2">
+          <CafeImage cafe={cafe} width={420} className="aspect-square w-full transition-transform duration-700 [transition-timing-function:var(--ease-out)] group-hover:scale-[1.03] sm:aspect-[4/3]" />
+        </Link>
+      )}
       <div className="min-w-0">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="font-serif text-[22px] leading-[1.08] sm:text-[28px]">
+          <h3 className="font-serif text-[26px] font-medium leading-[1.02] tracking-[-0.015em] sm:text-[36px]">
             <Link href={`/cafe/${cafe.id}`} className="hover:text-olive">{cafe.name}</Link>
           </h3>
           <span className="shrink-0 sm:hidden"><OverallMark value={score.overall} status={score.status} size="sm" /></span>
@@ -39,16 +45,16 @@ export default function CafeCard({ s }: { s: ScoredCafe }) {
           {cafe.saved && (
             <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-olive"><Icon name="bookmark" size={13} filled /> Saved</span>
           )}
-          {note && <span className="font-serif text-[16px] text-roast">&ldquo;{note}&rdquo;</span>}
+          {note && <span className="voice text-[18px] text-roast"><span className="text-terracotta">&ldquo;</span>{note}<span className="text-terracotta">&rdquo;</span></span>}
         </div>
       </div>
       <div className="hidden self-start sm:block"><OverallMark value={score.overall} status={score.status} /></div>
-      <div className="col-span-2 min-w-0 sm:col-span-2 sm:col-start-2">
+      <div className={`min-w-0 ${photo ? "col-span-2 sm:col-span-2 sm:col-start-2" : "sm:col-span-2"}`}>
         <div className="max-w-lg"><ScoreStrip categories={score.categories} workIncomplete={!score.workability.complete} compact /></div>
         <div className="mt-3 flex items-center justify-between gap-2">
           <p className="min-w-0 truncate text-[14px] text-roast">
             {cafe.tags.slice(0, 5).map((t, i) => (
-              <span key={t}>{i > 0 && <span className="text-sage-deep"> / </span>}{t}</span>
+              <span key={t} className="voice text-[16px]">{i > 0 && <span className="not-italic text-sage-deep"> · </span>}{t}</span>
             ))}
           </p>
           <div className="-mr-2 flex shrink-0">

@@ -14,7 +14,7 @@ export default function SampleDataButton() {
       onClick={() => store.replaceAll({ cafes: sampleCafes(), visits: [], photos: [] })}
       data-testid="load-sample"
     >
-      Load sample journal (fictional)
+      Leaf through a sample guide (fictional)
     </button>
   );
 }

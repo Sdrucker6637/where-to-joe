@@ -7,7 +7,7 @@ import { useLocation } from "@/lib/location-context";
 import type { RankedCafe, ScoredCafe, SortKey } from "@/lib/ranking";
 import { isRated } from "@/lib/scoring";
 import { DIRECT_CATEGORIES, type DirectCategory } from "@/lib/types";
-import CafeImage from "./CafeImage";
+import CafeImage, { hasPhoto } from "./CafeImage";
 import { CompareToggle, SaveButton } from "./CafeActions";
 import { MiniLine, OverallMark, ScoreStrip, StatusTag } from "./Score";
 
@@ -50,17 +50,19 @@ function Meta({ s, walk = true }: { s: ScoredCafe; walk?: boolean }) {
   );
 }
 
+/** Two-digit rank, as the paper prints it: "01", or "=02" for a tie. */
+export const rankLabel = (rank: number, tied = false) => `${tied ? "=" : ""}${String(rank).padStart(2, "0")}`;
+
 /**
- * The rank marker: a thumb-index tab cut into the page edge. The top three
- * wear the olive spine; ties read "=2", as a guide prints them.
+ * The rank numeral: tall condensed figures. The top three print in olive,
+ * the rest in sage-deep; provisional ranks in caramel ink.
  */
-export function RankTab({ rank, tied = false, provisional = false, size = "md" }: { rank: number; tied?: boolean; provisional?: boolean; size?: "md" | "lg" }) {
-  const tone = provisional ? "border border-dashed border-caramel-ink bg-caramel-wash text-caramel-ink" : rank <= 3 ? "bg-olive text-paper" : "bg-sage text-espresso";
-  const dims = size === "lg" ? "h-16 min-w-[3.5rem] text-[36px]" : "h-11 min-w-[2.6rem] text-[24px]";
+export function RankTab({ rank, tied = false, provisional = false, size = "md" }: { rank: number; tied?: boolean; provisional?: boolean; size?: "md" | "lg" | "xl" }) {
+  const tone = provisional ? "text-caramel-ink" : rank <= 3 ? "text-olive" : "text-sage-deep";
+  const dims = size === "xl" ? "text-[148px] sm:text-[200px]" : size === "lg" ? "text-[72px]" : "text-[44px] sm:text-[52px]";
   return (
-    <span className={`figure inline-flex items-center justify-center rounded-r-md pr-1 ${dims} ${tone}`} aria-label={`Rank ${tied ? "tied " : ""}${rank}`}>
-      {tied && <span className="text-[0.62em]">=</span>}
-      {rank}
+    <span className={`figure inline-block ${dims} ${tone}`} style={{ fontWeight: 900 }} aria-label={`Rank ${tied ? "tied " : ""}${rank}`}>
+      {rankLabel(rank, tied)}
     </span>
   );
 }
@@ -68,29 +70,54 @@ export function RankTab({ rank, tied = false, provisional = false, size = "md" }
 /** True when another entry shares this rank. */
 export const isTied = (list: RankedCafe[], e: RankedCafe) => list.filter((x) => x.rank === e.rank).length > 1;
 
-/** No. 1 on wide screens: photo, name at cover size, the full guide line. */
+/**
+ * The front page: No. 1 at poster scale. With a photograph, the picture leads
+ * and the score stamp sits on its corner; without one, the score itself is the
+ * picture — set huge over the halftone.
+ */
 export function FeatureEntry({ entry, sortKey, tied = false, className = "" }: { entry: RankedCafe; sortKey: SortKey; tied?: boolean; className?: string }) {
   const { cafe, score } = entry;
   const note = strengthLabel(entry);
+  const what = sortKey === "overall" ? "Overall" : CATEGORY_META[sortKey].label;
   return (
     <li className={`relative ${className}`}>
-      <Link href={`/cafe/${cafe.id}`} className="group grid border-b border-sage-deep/30 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]" data-testid="leaderboard-row">
-        <div className="relative overflow-hidden">
-          <CafeImage cafe={cafe} width={900} className="aspect-[16/10] h-full w-full transition-transform duration-700 [transition-timing-function:var(--ease-out)] group-hover:scale-[1.02] md:aspect-auto md:min-h-[22rem]" />
-          <span className="absolute left-0 top-5"><RankTab rank={entry.rank} tied={tied} size="lg" /></span>
-        </div>
-        <div className="flex flex-col bg-paper-raised p-6 sm:p-8">
-          <p className="text-[15px] font-semibold text-olive">{sortKey === "overall" ? "Top of the guide" : `Best for ${CATEGORY_META[sortKey].label.toLowerCase()}`}</p>
-          <h3 className="mt-2 font-serif text-[40px] leading-[1.0] sm:text-[52px] group-hover:text-olive">{cafe.name}</h3>
-          <p className="mt-2 text-[15px] text-muted"><Meta s={entry} /></p>
-          {note && <p className="mt-4 font-serif text-[20px] text-roast">&ldquo;{note}.&rdquo;</p>}
-          <div className="mt-auto flex items-end justify-between gap-6 pt-8">
-            <div className="min-w-0 flex-1"><ScoreStrip categories={score.categories} workIncomplete={!score.workability.complete} /></div>
-            <OverallMark value={entry.value} status="definitive" size="lg" label={sortKey === "overall" ? "Overall" : CATEGORY_META[sortKey].label} />
+      <Link href={`/cafe/${cafe.id}`} className="group grid gap-6 pb-10 pt-2 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-10" data-testid="leaderboard-row">
+        <div className="flex min-w-0 flex-col">
+          <p className="dept flex items-center gap-3 text-[15px] text-terracotta-ink">
+            <span className="h-px w-8 bg-terracotta" aria-hidden="true" />
+            {sortKey === "overall" ? "Top of the table" : `Best for ${what.toLowerCase()}`}
+          </p>
+          <div className="mt-2 flex items-end justify-between gap-4">
+            <RankTab rank={entry.rank} tied={tied} size="xl" />
+            {!hasPhoto(cafe) && <span className="mb-4 md:hidden"><OverallMark value={entry.value} status="definitive" size="md" label={what} /></span>}
           </div>
+          <h3 className="-mt-2 font-serif text-[46px] font-medium leading-[0.95] tracking-[-0.025em] group-hover:text-olive sm:text-[62px]">{cafe.name}</h3>
+          <p className="mt-3 text-[16px] text-roast"><Meta s={entry} /></p>
+          {note && (
+            <p className="voice mt-6 text-[28px] leading-[1.1] text-espresso">
+              <span className="mr-1 text-terracotta">&ldquo;</span>{note}.<span className="text-terracotta">&rdquo;</span>
+            </p>
+          )}
+          <div className="mt-auto pt-8"><ScoreStrip categories={score.categories} workIncomplete={!score.workability.complete} /></div>
+        </div>
+        <div className={`relative md:min-h-[26rem] ${hasPhoto(cafe) ? "min-h-[14rem]" : "hidden md:block"}`}>
+          {hasPhoto(cafe) ? (
+            <CafeImage cafe={cafe} width={1000} className="h-full min-h-[14rem] w-full md:min-h-[26rem]" />
+          ) : (
+            <div className="relative flex h-full min-h-[18rem] flex-col justify-between overflow-hidden bg-sage p-6 md:min-h-[26rem] md:p-8" aria-hidden="true">
+              <div className="halftone absolute inset-0 opacity-60 [mask-image:linear-gradient(200deg,black,transparent_70%)]" />
+              <p className="dept relative text-[16px] text-espresso">{what}, out of ten</p>
+              <p className="figure relative text-[180px] leading-[0.8] text-olive sm:text-[260px]" style={{ fontWeight: 900 }}>{fmtScoreText(entry.value)}</p>
+            </div>
+          )}
+          {hasPhoto(cafe) && (
+            <span className="absolute -bottom-5 right-4 rounded-full bg-paper p-1.5 md:-left-8 md:bottom-8 md:right-auto">
+              <OverallMark value={entry.value} status="definitive" size="lg" label={what} />
+            </span>
+          )}
         </div>
       </Link>
-      <div className="absolute right-2 top-2 z-10 flex rounded-sm bg-paper-raised/95">
+      <div className="absolute right-0 top-0 z-10 flex bg-paper/90">
         <SaveButton cafe={cafe} />
         <CompareToggle cafe={cafe} />
       </div>
@@ -98,31 +125,39 @@ export function FeatureEntry({ entry, sortKey, tied = false, className = "" }: {
   );
 }
 
-/** The guide entry: rank tab, photo, name and place, six columns, overall. */
+const fmtScoreText = (v: number) => v.toFixed(1);
+
+/**
+ * An entry in the table: rank numeral, name, where, the guide line, the stamp.
+ * No placeholder thumbnails — the numbers carry the page.
+ */
 export default function LeaderboardRow({ entry, sortKey = "overall", tied = false, className = "" }: { entry: RankedCafe; sortKey?: SortKey; tied?: boolean; className?: string }) {
   const { cafe, score } = entry;
   const provisional = entry.tier === "provisional";
+  const note = strengthLabel(entry);
   return (
-    <li className={`group relative border-b border-sage-deep/25 last:border-b-0 ${className}`}>
+    <li className={`group relative border-t border-espresso/20 ${className}`}>
       <Link
         href={`/cafe/${cafe.id}`}
-        className="grid grid-cols-[2.6rem_3.75rem_minmax(0,1fr)_auto] items-center gap-x-3 py-3 pr-2 transition-colors hover:bg-paper-raised/70 sm:grid-cols-[2.6rem_5rem_minmax(0,1fr)_auto] sm:gap-x-4 lg:grid-cols-[2.6rem_5rem_minmax(0,1fr)_17.5rem_4.75rem]"
+        className="grid grid-cols-[3.6rem_minmax(0,1fr)_auto] items-center gap-x-3 py-4 sm:grid-cols-[4.6rem_minmax(0,1fr)_auto] sm:gap-x-5 lg:grid-cols-[4.6rem_minmax(0,1fr)_20rem_4.8rem]"
         data-testid="leaderboard-row"
       >
         <RankTab rank={entry.rank} tied={tied} provisional={provisional} />
-        <CafeImage cafe={cafe} width={240} className="aspect-square w-full sm:aspect-[5/4]" />
         <div className="min-w-0">
-          <h3 className="truncate font-serif text-[19px] leading-tight sm:text-title group-hover:text-olive">{cafe.name}</h3>
-          <p className="mt-0.5 truncate text-meta text-muted sm:text-small"><Meta s={entry} walk={false} /></p>
-          {provisional && <div className="mt-1"><StatusTag status={score.status} rated={score.ratedCount} total={score.total} workRated={score.workability.ratedCount} /></div>}
-          <div className="mt-1.5 max-w-[16rem] lg:hidden"><MiniLine categories={score.categories} /></div>
+          <h3 className="font-serif text-[23px] font-medium leading-[1.05] tracking-[-0.015em] group-hover:text-olive sm:text-[30px]">{cafe.name}</h3>
+          <p className="mt-1 text-[14px] text-muted sm:text-[15px]">
+            <Meta s={entry} walk={false} />
+            {note && <span className="voice hidden text-[16px] text-roast sm:inline"> · {note}</span>}
+          </p>
+          {provisional && <div className="mt-1.5"><StatusTag status={score.status} rated={score.ratedCount} total={score.total} workRated={score.workability.ratedCount} /></div>}
+          <div className="mt-2 max-w-[17rem] lg:hidden"><MiniLine categories={score.categories} /></div>
         </div>
         <div className="hidden lg:block"><ScoreStrip categories={score.categories} workIncomplete={!score.workability.complete} compact /></div>
-        <div className="text-right">
+        <div className="justify-self-end">
           <OverallMark value={entry.value} status={provisional ? "provisional" : "definitive"} size="sm" label={sortKey === "overall" ? "Overall" : CATEGORY_META[sortKey].label} />
         </div>
       </Link>
-      <div className="absolute right-[5.5rem] top-1/2 hidden -translate-y-1/2 rounded-sm bg-paper-raised lg:group-focus-within:flex lg:group-hover:flex">
+      <div className="absolute right-[5.6rem] top-1/2 hidden -translate-y-1/2 bg-paper lg:group-focus-within:flex lg:group-hover:flex">
         <SaveButton cafe={cafe} />
         <CompareToggle cafe={cafe} />
       </div>

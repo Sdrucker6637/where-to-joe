@@ -1,6 +1,7 @@
 import { CATEGORY_META, catColor } from "@/lib/categories";
 import { fmtScore, isRated, type RatingStatus } from "@/lib/scoring";
 import { PRIMARY_CATEGORIES, type PrimaryCategory } from "@/lib/types";
+import CategoryGlyph from "./Glyph";
 import Icon from "./Icon";
 
 /** Three-letter column heads, as a pocket guide abbreviates them. */
@@ -41,23 +42,27 @@ export function ScoreNumeral({
 }
 
 /**
- * The overall mark: the guide's bold rating tab. Definitive = olive spine,
- * provisional = caramel with a dashed edge, unpublished = an empty outline.
+ * The overall mark: an ink stamp. A ring with the condensed figure inside —
+ * solid olive when the score is final, dashed caramel while provisional,
+ * a dotted empty ring when there's nothing to publish yet.
  */
 export function OverallMark({ value, status, size = "md", label = "Overall", testId }: { value: number | null; status: RatingStatus; size?: "sm" | "md" | "lg"; label?: string; testId?: string }) {
-  const box =
+  const ring =
     status === "definitive"
-      ? "border-olive bg-olive text-paper"
+      ? "border-olive text-espresso"
       : status === "provisional"
-        ? "border-dashed border-caramel-ink bg-caramel-wash text-espresso"
-        : "border-line bg-paper-raised text-muted";
-  const dims = size === "lg" ? "min-w-[6.5rem] px-4 pb-3 pt-2" : size === "sm" ? "min-w-[3.25rem] px-2 pb-1.5 pt-1" : "min-w-[4.25rem] px-2.5 pb-2 pt-1.5";
-  const fig = size === "lg" ? "text-[64px]" : size === "sm" ? "text-[24px]" : "text-[36px]";
-  const sub = status === "definitive" ? label : status === "provisional" ? "Provisional" : "Unrated";
+        ? "border-dashed border-caramel-ink text-espresso"
+        : "border-dotted border-muted/70 text-muted";
+  const dims = size === "lg" ? "h-[7.5rem] w-[7.5rem] border-[3px]" : size === "sm" ? "h-[3.4rem] w-[3.4rem] border-2" : "h-[4.6rem] w-[4.6rem] border-2";
+  const fig = size === "lg" ? "text-[58px]" : size === "sm" ? "text-[25px]" : "text-[34px]";
+  const sub = status === "definitive" ? label : status === "provisional" ? "Prov." : "Unrated";
   return (
-    <span className={`inline-flex flex-col items-center rounded-sm border-2 ${box} ${dims}`} title={status === "provisional" ? "Provisional — not all categories are rated yet" : undefined}>
+    <span
+      className={`inline-flex shrink-0 flex-col items-center justify-center rounded-full ${ring} ${dims} ${size === "lg" ? "-rotate-3" : ""}`}
+      title={status === "provisional" ? "Provisional — not all categories are rated yet" : undefined}
+    >
       <span className={`figure ${fig}`} data-testid={testId}>{fmtScore(value)}</span>
-      <span className={`mt-1 text-[12px] font-semibold leading-none ${status === "definitive" ? "text-paper/85" : status === "provisional" ? "text-caramel-ink" : "text-muted"}`} style={{ fontVariationSettings: '"wdth" 90' }}>
+      <span className={`dept mt-0.5 ${size === "sm" ? "text-[9.5px]" : "text-[11px]"} ${status === "provisional" ? "text-caramel-ink" : "text-muted"}`} aria-hidden={size === "sm" ? true : undefined}>
         {sub}
       </span>
     </span>
@@ -70,7 +75,7 @@ export function ScoreBlock({ value, status, label = "Overall", size = "md" }: { 
 }
 
 export function StatusTag({ status, rated, total, workRated }: { status: RatingStatus; rated: number; total: number; workRated?: number }) {
-  const base = "inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[12px] font-semibold leading-tight";
+  const base = "dept inline-flex items-center gap-1 px-1.5 py-1 text-[12px] leading-none";
   if (status === "definitive")
     return (
       <span className={`${base} bg-sage-wash text-olive`} title="All six categories and all workability details rated">
@@ -167,12 +172,13 @@ export function ScoreStrip({
         return (
           <li key={k} className="min-w-0" title={`${CATEGORY_META[k].label}: ${rated ? fmtScore(v) : "not rated"}`}>
             {showHeads && (
-              <span className="block text-[12px] font-semibold leading-none text-muted" style={{ fontVariationSettings: '"wdth" 88' }} aria-hidden="true">
-                {ABBR[k]}
+              <span className="flex items-center gap-1 leading-none" aria-hidden="true">
+                <CategoryGlyph k={k} size={12} />
+                <span className="dept text-[12px] text-muted">{ABBR[k]}</span>
               </span>
             )}
             {showValues && (
-              <span className={`figure mt-1 block ${compact ? "text-[18px]" : "text-[22px]"} ${rated ? "text-espresso" : "text-muted"}`}>
+              <span className={`figure mt-1 block ${compact ? "text-[22px]" : "text-[28px]"} ${rated ? "text-espresso" : "text-muted"}`}>
                 <span className="sr-only">{CATEGORY_META[k].label} </span>
                 {rated ? fmtScore(v) : "—"}
                 {k === "workability" && rated && workIncomplete && <span className="text-caramel-ink" title="Not every workability detail is rated">*</span>}
@@ -188,16 +194,23 @@ export function ScoreStrip({
   );
 }
 
-/** The guide line at pocket size (phone rows): six short category rules whose
- *  length is the score. Screen readers get the figures. */
+/** The guide line at pocket size (phone rows): each measure's initial, its
+ *  figure, and a short rule in its ink. Never colour alone. */
+const INITIAL: Record<PrimaryCategory, string> = { coffee: "C", food: "F", atmosphere: "A", service: "S", value: "V", workability: "W" };
 export function MiniLine({ categories }: { categories: Record<PrimaryCategory, number | null> }) {
   return (
-    <span className="grid grid-cols-6 gap-1" role="img" aria-label={PRIMARY_CATEGORIES.map((k) => `${CATEGORY_META[k].label} ${isRated(categories[k]) ? fmtScore(categories[k]) : "not rated"}`).join(", ")}>
+    <span className="grid grid-cols-6 gap-2" role="img" aria-label={PRIMARY_CATEGORIES.map((k) => `${CATEGORY_META[k].label} ${isRated(categories[k]) ? fmtScore(categories[k]) : "not rated"}`).join(", ")}>
       {PRIMARY_CATEGORIES.map((k) => {
         const v = categories[k];
         return (
-          <span key={k} className={`block h-[4px] rounded-[1px] ${isRated(v) ? "bg-track" : "unrated-track"}`}>
-            {isRated(v) && <span className="block h-full rounded-[1px]" style={{ width: `${Math.max(8, v * 10)}%`, background: catColor(k) }} />}
+          <span key={k} className="block" aria-hidden="true">
+            <span className="flex items-baseline gap-0.5 leading-none">
+              <span className="dept text-[11px] text-muted">{INITIAL[k]}</span>
+              <span className={`figure text-[16px] ${isRated(v) ? "text-espresso" : "text-muted"}`}>{isRated(v) ? fmtScore(v) : "–"}</span>
+            </span>
+            <span className={`mt-1 block h-[3px] ${isRated(v) ? "bg-track" : "unrated-track"}`}>
+              {isRated(v) && <span className="block h-full" style={{ width: `${Math.max(8, v * 10)}%`, background: catColor(k) }} />}
+            </span>
           </span>
         );
       })}
@@ -205,6 +218,7 @@ export function MiniLine({ categories }: { categories: Record<PrimaryCategory, n
   );
 }
 
-export function CategoryDot({ k, size = 10 }: { k: PrimaryCategory; size?: number }) {
-  return <span className="inline-block shrink-0 rounded-[2px]" style={{ width: size, height: size, background: catColor(k) }} aria-hidden="true" />;
+/** Category marker: the category's printed glyph (see Glyph.tsx). */
+export function CategoryDot({ k, size = 12 }: { k: PrimaryCategory; size?: number }) {
+  return <CategoryGlyph k={k} size={size + 2} />;
 }

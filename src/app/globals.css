@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   Where to Joe? — the circle's pocket guide.
+   Where to Joe? — The Coffee Paper: an independent coffee publication.
    Tokens are RGB triplets so Tailwind can apply alpha (see tailwind.config).
    Roles:
      paper ............ warm ivory canvas (the guide's pages)
@@ -16,19 +16,19 @@
    ========================================================================== */
 :root {
   /* paper */
-  --paper: 246 241 228;          /* #F6F1E4 canvas */
-  --paper-raised: 251 248 240;   /* #FBF8F0 inputs, popovers */
+  --paper: 244 238 224;          /* #F4EEE0 newsprint cream canvas */
+  --paper-raised: 250 246 236;   /* #FAF6EC inputs, popovers */
   --track: 230 224 207;          /* #E6E0CF empty score track */
   --line: 216 209 189;           /* #D8D1BD hairline on paper */
 
   /* sage cloth */
-  --sage: 170 186 150;           /* #AABA96 cover field */
-  --sage-wash: 226 231 212;      /* #E2E7D4 section fields */
-  --sage-deep: 110 133 96;       /* #6E8560 rules on sage, map ring */
+  --sage: 167 182 147;           /* #A7B693 big fields, highlights */
+  --sage-wash: 221 228 207;      /* #DDE4CF quiet fields */
+  --sage-deep: 102 128 90;       /* #66805A rules on sage, map ring */
 
   /* olive spine */
-  --olive: 67 80 41;             /* #435029 primary (cream text 7.6:1) */
-  --olive-ink: 52 63 31;         /* #343F1F hover/pressed */
+  --olive: 62 74 38;             /* #3E4A26 spine: bands, primary (cream text 8.4:1) */
+  --olive-ink: 47 58 28;         /* #2F3A1C hover/pressed */
 
   /* ink */
   --espresso: 42 31 23;          /* #2A1F17 */
@@ -66,8 +66,9 @@
   --clay: var(--caramel-ink);
   --clay-wash: var(--caramel-wash);
 
-  --font-serif: var(--font-young-serif), Georgia, "Times New Roman", serif;
-  --font-sans: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
+  --font-serif: var(--font-bodoni), "Didot", "Bodoni 72", Georgia, serif;
+  --font-display: var(--font-shoulders), "Arial Narrow", "Helvetica Neue Condensed", sans-serif;
+  --font-sans: var(--font-familjen), "Helvetica Neue", Arial, sans-serif;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: light;
@@ -82,12 +83,12 @@
     @apply bg-paper font-sans text-espresso antialiased;
     font-size: 16px;
     line-height: 1.5;
-    font-variation-settings: "wdth" 100;
   }
   h1, h2, h3 {
-    @apply font-serif font-normal text-espresso;
-    letter-spacing: -0.01em;
+    @apply font-serif font-medium text-espresso;
+    letter-spacing: -0.015em;
     text-wrap: balance;
+    font-optical-sizing: auto;
   }
   p { text-wrap: pretty; }
   ::selection { background: rgb(var(--sage)); color: rgb(var(--espresso)); }
@@ -102,28 +103,34 @@
 }
 
 @layer components {
-  /* Small functional label: column heads, field names. Never above a heading. */
-  .label {
-    @apply font-sans text-[12px] font-semibold uppercase text-muted;
-    letter-spacing: 0.06em;
-    font-variation-settings: "wdth" 112;
-  }
-  .num { font-variant-numeric: tabular-nums lining-nums; }
-  /* Score figures: condensed, tabular, sturdy — the guide's columns. */
-  .figure {
-    font-family: var(--font-sans);
-    font-variant-numeric: tabular-nums lining-nums;
-    font-variation-settings: "wdth" 72;
+  /* Department type: the paper's printed labels, ranks and navigation.
+     Tall condensed caps, never used as a kicker above a heading. */
+  .dept {
+    font-family: var(--font-display);
     font-weight: 700;
-    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
     line-height: 1;
   }
+  .label {
+    @apply dept text-[14px] text-muted;
+  }
+  .num { font-variant-numeric: tabular-nums lining-nums; }
+  /* Printed numbers: ranks and scores in the tall condensed face. */
+  .figure {
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums lining-nums;
+    font-weight: 800;
+    letter-spacing: 0;
+    line-height: 0.9;
+  }
+  /* The editorial italic: asides, field notes, the "Joe?" in the name. */
+  .voice { font-family: var(--font-serif); font-style: italic; font-weight: 400; }
   .rule { @apply border-t border-line; }
 
   /* Buttons: square-shouldered, olive spine for the primary action. */
   .btn {
-    @apply inline-flex min-h-[2.5rem] items-center justify-center gap-2 rounded-sm border px-4 text-[15px] font-semibold transition-colors disabled:opacity-60;
-    font-variation-settings: "wdth" 96;
+    @apply inline-flex min-h-[2.5rem] items-center justify-center gap-2 rounded-none border px-4 text-[15px] font-semibold transition-colors disabled:opacity-60;
   }
   .btn-primary { @apply btn border-olive bg-olive text-paper hover:border-olive-ink hover:bg-olive-ink disabled:hover:bg-olive; }
   .btn-dark { @apply btn border-espresso bg-espresso text-paper hover:bg-roast; }
@@ -132,29 +139,43 @@
   .btn-sm { @apply min-h-[2.25rem] px-3 text-[14px]; }
 
   .input {
-    @apply w-full rounded-sm border border-espresso/25 bg-paper-raised px-3 py-2 text-[16px] text-espresso placeholder:text-muted focus:border-olive focus:outline-none focus:ring-2 focus:ring-sage;
+    @apply w-full rounded-none border border-espresso/25 bg-paper-raised px-3 py-2 text-[16px] text-espresso placeholder:text-muted focus:border-olive focus:outline-none focus:ring-2 focus:ring-sage;
   }
   /* Filter toggles: plain text with a box, olive when on. */
   .chip {
-    @apply inline-flex min-h-[2.25rem] items-center gap-1.5 rounded-sm border border-espresso/20 bg-paper-raised px-3 text-[14px] font-medium text-roast transition-colors hover:border-espresso;
+    @apply inline-flex min-h-[2.25rem] items-center gap-1.5 rounded-full border border-espresso/25 px-3 text-[14px] font-medium text-roast transition-colors hover:border-espresso;
   }
   .chip-on { @apply border-olive bg-olive text-paper hover:border-olive; }
   .card { @apply border border-line bg-paper-raised; }
   .link { @apply font-semibold text-olive underline decoration-sage-deep decoration-2 hover:text-olive-ink hover:decoration-olive; }
   .skeleton { @apply animate-pulse bg-track; }
 
-  .section-title { @apply font-serif text-[28px] leading-[1.05] sm:text-[34px]; }
+  .section-title { @apply font-serif text-[30px] leading-[1.02] sm:text-[40px]; }
+  /* A search field set like a line on the page: no box, a printed rule. */
+  .field-line {
+    @apply w-full border-0 border-b-2 border-espresso bg-transparent px-0 py-2 font-serif text-[22px] text-espresso placeholder:text-muted focus:border-olive focus:outline-none focus:ring-0 sm:text-[26px];
+  }
+  .field-line::placeholder { font-style: italic; }
 }
 
-/* Index tabs: the guide's thumb-index, used for category sorting. The active
-   tab joins the sage field below it like a cut tab in the page edge. */
-.index-tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
-.index-tabs::-webkit-scrollbar { display: none; }
-.index-tab {
-  @apply inline-flex shrink-0 items-center gap-2 rounded-t-md border border-b-0 border-transparent bg-track px-3.5 pb-2 pt-2.5 text-[14px] font-semibold text-roast transition-colors hover:bg-sage-wash hover:text-espresso;
+/* "Ranked by" line: sort options set as running text. The chosen one turns
+   to the editorial italic over a sage highlighter stroke. */
+.rank-by { display: flex; align-items: baseline; gap: 0.15rem 1.1rem; overflow-x: auto; scrollbar-width: none; }
+.rank-by::-webkit-scrollbar { display: none; }
+.rank-by-opt {
+  @apply relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap py-2 text-[16px] font-medium text-roast transition-colors hover:text-espresso;
   min-height: 2.75rem;
 }
-.index-tab[aria-selected="true"] { @apply border-sage-deep/40 bg-sage-wash text-espresso; }
+.rank-by-opt[aria-selected="true"] {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 21px;
+  color: rgb(var(--espresso));
+  background-image: linear-gradient(rgb(var(--sage)), rgb(var(--sage)));
+  background-repeat: no-repeat;
+  background-size: 100% 0.42em;
+  background-position: 0 78%;
+}
 
 /* Range sliders: track filled to the value in the category colour (--fill, --pct). */
 input[type="range"].range {
@@ -183,6 +204,16 @@ input[type="range"].range::-moz-range-thumb {
 }
 
 .gm-style .gm-style-iw-c { border-radius: 2px !important; padding: 0 !important; }
+
+/* Riso halftone: a sparing dot screen in sage, for the paper's big moments. */
+.halftone {
+  background-image: radial-gradient(rgb(var(--sage-deep) / 0.55) 1.1px, transparent 1.4px);
+  background-size: 7px 7px;
+}
+.halftone-fade {
+  -webkit-mask-image: linear-gradient(135deg, black 10%, transparent 75%);
+  mask-image: linear-gradient(135deg, black 10%, transparent 75%);
+}
 
 /* Nearby: a new hand of picks is dealt in, card by card. Starts mostly
    visible so nothing is ever hidden if the animation doesn't run. */

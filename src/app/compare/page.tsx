@@ -7,7 +7,7 @@ import PageHeader from "@/components/PageHeader";
 import { OverallMark } from "@/components/Score";
 import { EmptyState } from "@/components/States";
 import { useCafes } from "@/lib/cafes-context";
-import { CATEGORY_META, WORK_META, priceLabel } from "@/lib/categories";
+import { CATEGORY_META, WORK_META, catColor, priceLabel } from "@/lib/categories";
 import { MAX_COMPARE, useCompare } from "@/lib/compare-context";
 import { winners } from "@/lib/compare";
 import { matchesText } from "@/lib/filters";
@@ -15,7 +15,7 @@ import { distanceTo, fmtDistance } from "@/lib/geo";
 import { useLocation } from "@/lib/location-context";
 import type { ScoredCafe } from "@/lib/ranking";
 import { fmtScore, isRated } from "@/lib/scoring";
-import { DIRECT_CATEGORIES, WORK_SUBCATEGORIES } from "@/lib/types";
+import { DIRECT_CATEGORIES, PRIMARY_CATEGORIES, WORK_SUBCATEGORIES, type PrimaryCategory } from "@/lib/types";
 
 interface Metric {
   key: string;
@@ -33,7 +33,7 @@ interface Metric {
 const LETTERS = ["A", "B", "C", "D"];
 function Letter({ i, size = "sm" }: { i: number; size?: "sm" | "lg" }) {
   return (
-    <span className={`inline-flex shrink-0 items-center justify-center rounded-r-md bg-espresso font-serif leading-none text-paper ${size === "lg" ? "h-9 w-8 text-[20px]" : "h-6 w-5 text-[14px]"}`} aria-hidden="true">
+    <span className={`voice inline-flex shrink-0 items-center justify-center rounded-full border-[1.5px] border-espresso leading-none text-espresso ${size === "lg" ? "h-11 w-11 text-[24px]" : "h-6 w-6 text-[14px]"}`} aria-hidden="true">
       {LETTERS[i]}
     </span>
   );
@@ -41,10 +41,12 @@ function Letter({ i, size = "sm" }: { i: number; size?: "sm" | "lg" }) {
 
 function MetricBlock({ m, cafes }: { m: Metric; cafes: ScoredCafe[] }) {
   const win = winners(m.values, m.better);
+  // The winning bar prints in the measure's own ink; others stay neutral.
+  const ink = (PRIMARY_CATEGORIES as readonly string[]).includes(m.key) ? catColor(m.key as PrimaryCategory) : m.key.startsWith("w-") ? catColor("workability") : "rgb(var(--olive))";
   const max = m.max ?? 10;
   return (
     <div className="grid gap-x-6 border-b border-line py-4 md:grid-cols-[12rem_1fr]" data-testid={`metric-${m.key}`}>
-      <p className={`pb-2 font-serif leading-tight md:pt-0.5 ${m.strong ? "text-[24px]" : "text-[19px] text-roast"}`}>{m.label}</p>
+      <p className={`pb-2 leading-tight md:pt-0.5 ${m.strong ? "font-serif text-[28px] font-medium" : "voice text-[21px] text-roast"}`}>{m.label}</p>
       <ul className="space-y-1.5">
         {cafes.map((s, i) => {
           const v = m.values[i];
@@ -57,10 +59,10 @@ function MetricBlock({ m, cafes }: { m: Metric; cafes: ScoredCafe[] }) {
                 <span className="truncate">{s.cafe.name}</span>
               </span>
               <span className={`relative h-3 overflow-hidden rounded-[1px] ${rated ? "bg-track" : "unrated-track"}`} aria-hidden="true">
-                {rated && <span className={`absolute inset-y-0 left-0 ${isWin ? "bg-olive" : "bg-sage"}`} style={{ width: `${Math.min(100, (v / max) * 100)}%` }} />}
+                {rated && <span className="absolute inset-y-0 left-0" style={{ width: `${Math.min(100, (v / max) * 100)}%`, background: isWin ? ink : "rgb(var(--sage) / 0.75)" }} />}
               </span>
               <span className={`inline-flex items-center justify-end gap-1 ${rated ? "figure text-[22px]" : "text-[14px] font-semibold text-muted"}`}>
-                {isWin && <Icon name="star" size={14} filled className="text-olive" />}
+                {isWin && <Icon name="star" size={14} filled className="text-terracotta" />}
                 {rated ? (m.display ? m.display(v) : fmtScore(v)) : "Not rated"}
                 {isWin && <span className="sr-only"> (best)</span>}
                 {m.note?.(i) && <span className="text-caramel-ink" title={m.note(i)!}>*</span>}
@@ -111,8 +113,9 @@ export default function ComparePage() {
   return (
     <div>
       <PageHeader
-        title="Compare"
-        intro={<>Two to {MAX_COMPARE} cafes, measure by measure. The olive bar and star mark the stronger cafe in each row; unrated measures are left out, never scored as zero.</>}
+        folio="04"
+        title={<>Compare, <span className="voice">side by side</span></>}
+        intro={<>Two to {MAX_COMPARE} cafes, measure by measure. The inked bar and star mark the stronger cafe in each row; unrated measures are left out, never scored as zero.</>}
       />
 
       <div className="mx-auto max-w-page px-4 pb-6 sm:px-6">
@@ -120,8 +123,7 @@ export default function ComparePage() {
         <div className="flex flex-wrap items-center gap-3">
           <label className="relative min-w-[16rem] flex-1">
             <span className="sr-only">Find a cafe to compare</span>
-            <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-olive" />
-            <input className="input !pl-10" value={q} onChange={(e) => setQ(e.target.value)} placeholder={full ? `Compare holds up to ${MAX_COMPARE} cafes` : "Add a cafe from the journal"} disabled={full} data-testid="compare-search" />
+            <input className="field-line !text-[20px]" value={q} onChange={(e) => setQ(e.target.value)} placeholder={full ? `Compare holds up to ${MAX_COMPARE} cafes` : "Add a cafe from the journal"} disabled={full} data-testid="compare-search" />
           </label>
           {cafes.length > 0 && <button className="btn-ghost btn-sm" onClick={clear}>Clear all</button>}
         </div>
@@ -150,7 +152,7 @@ export default function ComparePage() {
         </EmptyState>
       ) : (
         <>
-          <ol className={`grid border-y border-sage-deep/40 bg-sage-wash sm:grid-cols-2 ${cafes.length === 3 ? "lg:grid-cols-3" : cafes.length === 4 ? "lg:grid-cols-4" : ""}`} data-testid="compare-cards">
+          <ol className={`grid border-y-[3px] border-espresso bg-sage-wash sm:grid-cols-2 ${cafes.length === 3 ? "lg:grid-cols-3" : cafes.length === 4 ? "lg:grid-cols-4" : ""}`} data-testid="compare-cards">
             {cafes.map((s, i) => (
               <li key={s.cafe.id} className="flex gap-3 border-b border-sage-deep/25 p-4 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0">
                 <Letter i={i} size="lg" />
@@ -162,7 +164,7 @@ export default function ComparePage() {
                   <p className="text-[14px] text-muted">{s.cafe.neighborhood || s.cafe.address}</p>
                   <div className="mt-3 flex items-end justify-between gap-3">
                     <OverallMark value={s.score.overall} status={s.score.status} size="sm" />
-                    <p className="text-right text-[14px] text-roast"><span className="figure block text-[28px] text-espresso">{winCounts[i]} of 7</span>measures led</p>
+                    <p className="text-right text-[14px] text-roast"><span className="figure block text-[34px] text-espresso">{winCounts[i]}<span className="text-[20px] text-muted">/7</span></span>rows won</p>
                   </div>
                 </div>
               </li>
@@ -170,15 +172,15 @@ export default function ComparePage() {
           </ol>
 
           <section className="mt-12" aria-labelledby="cmp-cat">
-            <h2 id="cmp-cat" className="section-title border-b-2 border-espresso pb-2">Overall and the six measures</h2>
+            <h2 id="cmp-cat" className="section-title border-b-2 border-espresso pb-2">Overall <span className="voice">and the six measures</span></h2>
             {metrics.filter((m) => m.key === "overall" || (DIRECT_CATEGORIES as readonly string[]).includes(m.key) || m.key === "workability").map((m) => <MetricBlock key={m.key} m={m} cafes={cafes} />)}
           </section>
           <section className="mt-12" aria-labelledby="cmp-work">
-            <h2 id="cmp-work" className="section-title border-b-2 border-espresso pb-2">Workability, detail by detail</h2>
+            <h2 id="cmp-work" className="section-title border-b-2 border-espresso pb-2">Workability, <span className="voice">detail by detail</span></h2>
             {metrics.filter((m) => m.key.startsWith("w-")).map((m) => <MetricBlock key={m.key} m={{ ...m, label: m.label.replace("— ", "") }} cafes={cafes} />)}
           </section>
           <section className="mt-12" aria-labelledby="cmp-prac">
-            <h2 id="cmp-prac" className="section-title border-b-2 border-espresso pb-2">Price and distance</h2>
+            <h2 id="cmp-prac" className="section-title border-b-2 border-espresso pb-2">Price <span className="voice">and distance</span></h2>
             <p className="mt-2 text-[14px] text-muted">Lower is marked here: cheaper, and closer to your starting point.</p>
             {metrics.filter((m) => m.key === "price" || m.key === "distance").map((m) => <MetricBlock key={m.key} m={m} cafes={cafes} />)}
           </section>

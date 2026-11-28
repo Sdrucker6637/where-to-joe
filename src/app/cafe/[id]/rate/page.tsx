@@ -110,7 +110,7 @@ export default function RatePage({ params }: { params: { id: string } }) {
     <div>
       <PageHeader
         tone="sage"
-        title={<>Rating {c.name}</>}
+        title={<><span className="voice">Rating</span> {c.name}</>}
         intro={<>Score what you&apos;ve actually experienced, 0 to 10. Leave anything you haven&apos;t tried as Not rated; missing scores never count as zero.</>}
       >
         <Link href={`/cafe/${c.id}`} className="inline-flex min-h-[2.5rem] items-center gap-1 text-[15px] font-semibold text-roast hover:text-olive"><Icon name="arrowLeft" size={15} /> Back to {c.name}</Link>

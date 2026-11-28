@@ -5,14 +5,16 @@ import { CafesProvider } from "@/lib/cafes-context";
 import { LocationProvider } from "@/lib/location-context";
 import { CompareProvider } from "@/lib/compare-context";
 import Shell from "@/components/Shell";
-import { Archivo, Young_Serif } from "next/font/google";
+import { Big_Shoulders_Display, Bodoni_Moda, Familjen_Grotesk } from "next/font/google";
 
 // Self-hosted at build time by next/font (no runtime call to Google Fonts).
-// Young Serif: chunky, warm cover lettering for names and headlines.
-// Archivo: a grotesque with a width axis; condensed for score columns,
-// slightly expanded for small labels.
-const serif = Young_Serif({ weight: "400", subsets: ["latin"], variable: "--font-young-serif", display: "swap" });
-const sans = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", display: "swap" });
+// The Coffee Paper's three voices:
+//  Bodoni Moda ......... the editorial voice: names, headlines, italic asides
+//  Big Shoulders ....... the printed numbers: ranks, scores, departments, nav
+//  Familjen Grotesk .... the working text: body, controls, metadata
+const serif = Bodoni_Moda({ subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"], variable: "--font-bodoni", display: "swap", adjustFontFallback: false });
+const display = Big_Shoulders_Display({ subsets: ["latin"], variable: "--font-shoulders", display: "swap" });
+const sans = Familjen_Grotesk({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-familjen", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: pageTitle(), template: `%s · ${BRAND.name}` },
@@ -26,12 +28,12 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#AABA96",
+  themeColor: "#F4EEE0",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${serif.variable} ${sans.variable}`}>
+    <html lang="en" className={`${serif.variable} ${display.variable} ${sans.variable}`}>
       <body>
         <CafesProvider>
           <LocationProvider>

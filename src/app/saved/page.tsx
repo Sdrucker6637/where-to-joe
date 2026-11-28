@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import CafeImage from "@/components/CafeImage";
+import CafeImage, { hasPhoto } from "@/components/CafeImage";
 import { CompareToggle, SaveButton } from "@/components/CafeActions";
 import PageHeader from "@/components/PageHeader";
 import { OverallMark } from "@/components/Score";
@@ -17,16 +17,18 @@ type Sort = "overall" | "workability" | "coffee" | "saved" | "name";
 const LABELS: Record<Sort, string> = { overall: "Overall rating", workability: "Workability", coffee: "Coffee", saved: "Recently saved", name: "Name" };
 
 /** One wishlist line: compact, with a clear "not visited yet" state in place of a score. */
-function SavedRow({ s }: { s: ScoredCafe }) {
+function SavedRow({ s, idx }: { s: ScoredCafe; idx: number }) {
   const { location } = useLocation();
   const { cafe, score } = s;
   const d = distanceTo(location, cafe);
   const unvisited = score.ratedCount === 0;
   return (
-    <li className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-line py-3 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto_auto] sm:gap-x-5" data-testid="cafe-card">
-      <Link href={`/cafe/${cafe.id}`} tabIndex={-1} aria-hidden="true"><CafeImage cafe={cafe} width={200} className="aspect-square w-full" /></Link>
+    <li className="grid grid-cols-[2.6rem_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-espresso/20 py-4 sm:grid-cols-[3.4rem_minmax(0,1fr)_auto_auto] sm:gap-x-5" data-testid="cafe-card">
+      <Link href={`/cafe/${cafe.id}`} tabIndex={-1} aria-hidden="true">
+        {hasPhoto(cafe) ? <CafeImage cafe={cafe} width={200} className="aspect-square w-full" /> : <span className="figure block text-[34px] text-sage-deep sm:text-[40px]" style={{ fontWeight: 900 }}>{String(idx + 1).padStart(2, "0")}</span>}
+      </Link>
       <div className="min-w-0">
-        <h3 className="truncate font-serif text-[20px] leading-tight sm:text-[22px]"><Link href={`/cafe/${cafe.id}`} className="hover:text-olive">{cafe.name}</Link></h3>
+        <h3 className="truncate font-serif text-[22px] font-medium leading-tight sm:text-[28px]"><Link href={`/cafe/${cafe.id}`} className="hover:text-olive">{cafe.name}</Link></h3>
         <p className="mt-0.5 truncate text-[14px] text-muted">
           {cafe.neighborhood || cafe.address || "Location not set"}
           {d !== null && <> · <span className="num">{fmtDistance(d)}</span>{fmtWalk(d) && <span className="num hidden sm:inline"> · {fmtWalk(d)}</span>}</>}
@@ -34,7 +36,7 @@ function SavedRow({ s }: { s: ScoredCafe }) {
       </div>
       <div className="text-right">
         {unvisited ? (
-          <span className="inline-flex rounded-sm border border-dashed border-sage-deep px-2 py-1 text-[13px] font-semibold text-olive">Not visited yet</span>
+          <span className="voice inline-flex text-[17px] text-olive">not visited yet</span>
         ) : (
           <OverallMark value={score.overall} status={score.status} size="sm" />
         )}
@@ -73,8 +75,8 @@ export default function SavedPage() {
   return (
     <div>
       <PageHeader
-        tone="sage"
-        title="Saved"
+        folio="05"
+        title={<>Saved <span className="voice">for later</span></>}
         intro="Cafes to try and favorites to return to, shared with everyone using this guide."
       />
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
@@ -98,7 +100,7 @@ export default function SavedPage() {
           </EmptyState>
         </div>
       ) : (
-        <ul className="pb-14" data-testid="saved-list">{saved.map((s) => <SavedRow key={s.cafe.id} s={s} />)}</ul>
+        <ul className="pb-14" data-testid="saved-list">{saved.map((s, i) => <SavedRow key={s.cafe.id} s={s} idx={i} />)}</ul>
       )}
       </div>
     </div>

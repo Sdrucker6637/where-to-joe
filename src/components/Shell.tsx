@@ -6,31 +6,35 @@ import { useEffect, useState, type ReactNode } from "react";
 import { BRAND } from "@/lib/brand";
 import { useCafes } from "@/lib/cafes-context";
 import { useCompare } from "@/lib/compare-context";
-import Icon, { type IconName } from "./Icon";
+import Icon from "./Icon";
 import LocationPicker from "./LocationPicker";
 import Wordmark from "./Wordmark";
 import CompareTray from "./CompareTray";
+import { useMedia } from "@/lib/useMedia";
 
-const NAV: { href: string; label: string; icon: IconName }[] = [
-  { href: "/", label: "Rankings", icon: "star" },
-  { href: "/discover", label: "Discover", icon: "search" },
-  { href: "/nearby", label: "Nearby", icon: "map" },
-  { href: "/compare", label: "Compare", icon: "compare" },
-  { href: "/saved", label: "Saved", icon: "bookmark" },
+/** The paper's departments, numbered like a contents page. */
+const NAV: { href: string; label: string; n: string }[] = [
+  { href: "/", label: "Rankings", n: "01" },
+  { href: "/discover", label: "Discover", n: "02" },
+  { href: "/nearby", label: "Nearby", n: "03" },
+  { href: "/compare", label: "Compare", n: "04" },
+  { href: "/saved", label: "Saved", n: "05" },
 ];
 
 function isActive(path: string, href: string) {
-  return href === "/" ? path === "/" : path.startsWith(href);
+  return href === "/" ? path === "/" || path.startsWith("/cafe") || path.startsWith("/place") : path.startsWith(href);
 }
 
 const NOTICE_KEY = "wtj.localNoticeDismissed";
 
 export default function Shell({ children }: { children: ReactNode }) {
   const path = usePathname() || "/";
-  const { mode, error } = useCafes();
+  const { mode, error, cafes } = useCafes();
   const { ids } = useCompare();
   const fullBleed = path.startsWith("/nearby");
   const [noticeHidden, setNoticeHidden] = useState(true);
+  // One location picker in the DOM: in the running line on wide screens, beside the nameplate on phones.
+  const wide = useMedia("(min-width: 768px)");
 
   useEffect(() => {
     try {
@@ -54,53 +58,67 @@ export default function Shell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
 
-      {/* The cover: sage cloth with the spine colour for the current page. */}
-      <header className="sticky top-0 z-40 border-b border-sage-deep/50 bg-sage">
-        <div className="mx-auto flex h-16 max-w-page items-center gap-2 px-3 sm:gap-6 sm:px-6">
-          <Wordmark compact />
-          <nav aria-label="Primary" className="hidden h-full flex-1 items-stretch md:flex">
-            {NAV.map((n) => {
-              const on = isActive(path, n.href);
-              return (
-                <Link
-                  key={n.href}
-                  href={n.href}
-                  aria-current={on ? "page" : undefined}
-                  className={`flex items-center gap-1.5 px-3.5 text-[15px] font-semibold transition-colors ${
-                    on ? "bg-olive text-paper" : "text-espresso hover:bg-sage-wash/60"
-                  }`}
-                >
-                  {n.label}
-                  {n.href === "/compare" && ids.length > 0 && (
-                    <span className={`figure rounded-sm px-1 py-0.5 text-[13px] ${on ? "bg-caramel text-espresso" : "bg-olive text-paper"}`} aria-label={`${ids.length} selected`}>
-                      {ids.length}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-          <div className="ml-auto flex min-w-0 items-center gap-2">
-            <LocationPicker />
-            <Link href="/add" className="btn-primary btn-sm hidden sm:inline-flex">
-              <Icon name="plus" size={15} /> Add cafe
-            </Link>
+      {/* ---------- Masthead: a printed nameplate, not an app bar ---------- */}
+      <header className="sticky top-0 z-40 bg-paper/95 backdrop-blur-[2px] supports-[backdrop-filter]:bg-paper/90">
+        <div className="mx-auto max-w-page px-4 sm:px-6">
+          {/* Running line */}
+          <div className="hidden items-center justify-between gap-6 border-b border-espresso/25 py-1.5 text-[13px] text-roast md:flex">
+            <p>
+              <span className="voice text-[15px] text-espresso">An independent cafe guide</span>, kept by a few friends who argue about coffee
+              {cafes.length > 0 && <> · <span className="num">{cafes.length}</span> cafes rated so far</>}
+            </p>
+            {wide && <LocationPicker />}
           </div>
+          {/* Nameplate + departments */}
+          <div className="flex items-center gap-3 py-2.5 md:items-end md:py-3">
+            <Wordmark compact />
+            <nav aria-label="Primary" className="ml-auto hidden items-end gap-5 md:flex lg:gap-7">
+              {NAV.map((n) => {
+                const on = isActive(path, n.href);
+                return (
+                  <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className="group flex min-h-[2.75rem] items-end gap-1.5 pb-0.5">
+                    <span className={`figure text-[13px] ${on ? "text-terracotta-ink" : "text-muted"}`}>{n.n}</span>
+                    <span
+                      className={
+                        on
+                          ? "font-serif text-[22px] italic leading-none text-espresso [background-image:linear-gradient(rgb(var(--sage)),rgb(var(--sage)))] [background-position:0_80%] [background-repeat:no-repeat] [background-size:100%_0.42em]"
+                          : "dept text-[19px] text-espresso/80 group-hover:text-espresso"
+                      }
+                    >
+                      {n.label}
+                    </span>
+                    {n.href === "/compare" && ids.length > 0 && (
+                      <span className="figure ml-0.5 rounded-full bg-olive px-1.5 py-0.5 text-[12px] text-paper" aria-label={`${ids.length} selected`}>{ids.length}</span>
+                    )}
+                  </Link>
+                );
+              })}
+              <Link href="/add" className="btn-primary btn-sm ml-1 self-center">
+                <Icon name="plus" size={15} /> Add a cafe
+              </Link>
+            </nav>
+            {!wide && <div className="ml-auto md:hidden"><LocationPicker /></div>}
+          </div>
+        </div>
+        {/* The double rule under every masthead */}
+        <div className="mx-auto max-w-page px-4 sm:px-6" aria-hidden="true">
+          <div className="h-[3px] bg-espresso" />
+          <div className="mt-[3px] h-px bg-espresso" />
         </div>
       </header>
 
       {error && (
-        <div className="border-b border-danger/30 bg-terracotta-wash text-[14px] text-danger" role="alert">
+        <div className="bg-terracotta-wash text-[14px] text-danger" role="alert">
           <p className="mx-auto max-w-page px-4 py-2 sm:px-6">{error}</p>
         </div>
       )}
       {!error && mode === "local" && !noticeHidden && (
-        <div className="border-b border-caramel/40 bg-caramel-wash text-[14px] text-roast">
-          <div className="mx-auto flex max-w-page items-center gap-3 px-4 py-1.5 sm:px-6">
+        <div className="mx-auto w-full max-w-page px-4 sm:px-6">
+          <div className="flex items-center gap-3 border-b border-dashed border-caramel-ink/50 py-1.5 text-[14px] text-roast">
             <p className="min-w-0 flex-1">
-              <b className="font-semibold text-espresso">Local mode.</b> Firebase isn&apos;t configured, so ratings live in this browser only.
+              <span className="dept mr-2 text-[13px] text-caramel-ink">This browser only</span>This copy of the guide isn&apos;t shared yet, so ratings are saved on this device.
             </p>
-            <button type="button" onClick={hideNotice} className="shrink-0 rounded-sm p-1.5 text-muted hover:bg-caramel/20 hover:text-espresso" aria-label="Dismiss local mode notice">
+            <button type="button" onClick={hideNotice} className="inline-flex h-9 w-9 shrink-0 items-center justify-center text-muted hover:text-espresso" aria-label="Dismiss local mode notice">
               <Icon name="close" size={14} />
             </button>
           </div>
@@ -112,25 +130,30 @@ export default function Shell({ children }: { children: ReactNode }) {
       </main>
 
       {!fullBleed && (
-        <footer className="bg-olive text-paper">
-          <div className="mx-auto grid max-w-page gap-8 px-4 pb-28 pt-10 sm:px-6 md:grid-cols-[1.3fr_1fr_1fr] md:pb-12 md:pt-14">
+        <footer className="relative overflow-hidden bg-olive text-paper">
+          <div className="halftone halftone-fade pointer-events-none absolute -right-10 -top-10 h-72 w-96 opacity-40" aria-hidden="true" />
+          <div className="relative mx-auto grid max-w-page gap-10 px-4 pb-28 pt-12 sm:px-6 md:grid-cols-[1.5fr_1fr_1fr] md:pb-14 md:pt-16">
             <div>
-              <p className="font-serif text-[34px] leading-none">
-                Where to Joe<span className="text-caramel">?</span>
+              <Wordmark inverse asLink={false} size="text-[44px] sm:text-[56px]" />
+              <p className="mt-4 max-w-sm text-[16px] text-paper/85">
+                <span className="voice text-[18px] text-paper">{BRAND.tagline}</span> An independent guide kept by a few friends who argue about cafes.
               </p>
-              <p className="mt-3 max-w-xs text-[15px] text-paper/80">{BRAND.tagline} A pocket guide kept by a few friends who argue about cafes.</p>
             </div>
-            <div className="text-[15px]">
-              <p className="mb-2 font-semibold text-sage">In this guide</p>
-              <ul className="grid grid-cols-2 gap-y-1.5 md:grid-cols-1">
-                {NAV.map((n) => <li key={n.href}><Link href={n.href} className="hover:text-caramel">{n.label}</Link></li>)}
-                <li><Link href="/add" className="hover:text-caramel">Add a cafe</Link></li>
+            <div>
+              <p className="dept mb-3 text-[15px] text-sage-wash">Departments</p>
+              <ul className="space-y-1.5 text-[16px]">
+                {NAV.map((n) => (
+                  <li key={n.href}>
+                    <Link href={n.href} className="hover:text-caramel"><span className="figure mr-2 text-[14px] text-sage-wash">{n.n}</span>{n.label}</Link>
+                  </li>
+                ))}
+                <li><Link href="/add" className="hover:text-caramel"><span className="figure mr-2 text-[14px] text-sage-wash">+</span>Add a cafe</Link></li>
               </ul>
             </div>
-            <div className="text-[15px] text-paper/85">
-              <p className="mb-2 font-semibold text-sage">How the scores work</p>
-              <p>Six equal categories. Workability is the mean of six hand-rated details. Missing scores never count as zero.</p>
-              <p className="mt-2 text-paper/70">Anyone with the link can rate and edit.</p>
+            <div className="text-[16px] text-paper/85">
+              <p className="dept mb-3 text-[15px] text-sage-wash">How the scores work</p>
+              <p>Six equal measures. Workability is the mean of six hand-rated details. A missing score never counts as zero.</p>
+              <p className="voice mt-3 text-[17px] text-paper">Anyone with the link can rate and edit.</p>
             </div>
           </div>
         </footer>
@@ -138,11 +161,8 @@ export default function Shell({ children }: { children: ReactNode }) {
 
       {!path.startsWith("/compare") && <CompareTray />}
 
-      <nav
-        aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-olive-ink bg-olive md:hidden"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-      >
+      {/* Phones: the departments, numbered, on the olive spine */}
+      <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-40 bg-olive md:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
         <ul className="grid grid-cols-5">
           {NAV.map((n) => {
             const on = isActive(path, n.href);
@@ -151,10 +171,10 @@ export default function Shell({ children }: { children: ReactNode }) {
                 <Link
                   href={n.href}
                   aria-current={on ? "page" : undefined}
-                  className={`flex min-h-[3.5rem] flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${on ? "bg-olive-ink text-sage" : "text-paper/80"}`}
+                  className={`flex min-h-[3.6rem] flex-col items-center justify-center gap-1 ${on ? "bg-paper text-espresso" : "text-paper"}`}
                 >
-                  <Icon name={n.icon} size={19} filled={false} />
-                  {n.label}
+                  <span className={`figure text-[13px] ${on ? "text-terracotta-ink" : "text-sage-wash"}`}>{n.n}</span>
+                  <span className={on ? "font-serif text-[15px] italic leading-none" : "dept text-[14px]"}>{n.label}</span>
                   {n.href === "/compare" && ids.length > 0 && <span className="sr-only">({ids.length} selected)</span>}
                 </Link>
               </li>

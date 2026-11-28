@@ -15,8 +15,8 @@ export default function MapCanvas(props: MapCanvasProps) {
       {...props}
       notice={
         failed
-          ? "Google Maps couldn't load — showing a schematic view. Distances are still exact."
-          : "Schematic view — set NEXT_PUBLIC_GOOGLE_MAPS_API_KEY for the full Google map."
+          ? "The street map couldn't load, so this is a simplified map. Distances are still exact."
+          : "A simplified map: the street map isn't connected in this copy. Distances are exact."
       }
     />
   );

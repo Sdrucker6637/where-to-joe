@@ -10,7 +10,7 @@ import Icon from "./Icon";
 export function RadiusControl({ compact = false }: { compact?: boolean }) {
   const { radiusMi, setRadius } = useLocation();
   return (
-    <div role="radiogroup" aria-label="Search radius" className="inline-flex divide-x divide-espresso/15 rounded-sm border border-espresso/25 bg-paper-raised">
+    <div role="radiogroup" aria-label="Search radius" className="inline-flex divide-x divide-espresso/20 border border-espresso/40">
       {RADIUS_OPTIONS_MI.map((r) => (
         <button
           key={r}
@@ -18,13 +18,15 @@ export function RadiusControl({ compact = false }: { compact?: boolean }) {
           role="radio"
           aria-checked={radiusMi === r}
           onClick={() => setRadius(r)}
-          className={`num min-h-[2.25rem] px-2.5 text-[14px] font-semibold transition-colors ${
+          className={`figure min-h-[2.25rem] px-2.5 text-[17px] transition-colors ${
             radiusMi === r ? "bg-olive text-paper" : "text-roast hover:bg-sage-wash"
           } ${compact ? "px-2" : ""}`}
         >
-          {r} mi
+          {compact ? r : `${r} mi`}
+          {compact && <span className="sr-only"> miles</span>}
         </button>
       ))}
+      {compact && <span className="dept self-center px-2 text-[13px] text-muted" aria-hidden="true">mi</span>}
     </div>
   );
 }
@@ -87,7 +89,7 @@ export function LocationPanel({ onDone }: { onDone?: () => void }) {
     <div className="space-y-5">
       <div>
         <p className="text-[14px] text-muted">Distances are measured from</p>
-        <p className="mt-0.5 font-serif text-[26px] leading-[1.05]" data-testid="current-location">{loc.location.label}</p>
+        <p className="mt-0.5 font-serif text-[28px] italic leading-[1.05]" data-testid="current-location">{loc.location.label}</p>
         {loc.location.address && loc.location.address !== loc.location.label && (
           <p className="mt-0.5 text-[14px] text-muted">{loc.location.address}</p>
         )}
@@ -222,21 +224,19 @@ export default function LocationPicker({ align = "right" }: { align?: "left" | "
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="flex min-h-[2.5rem] min-w-0 max-w-[10.5rem] items-center sm:max-w-[15rem] gap-1.5 rounded-sm border border-espresso/30 bg-paper-raised px-2.5 text-[14px] text-roast hover:border-espresso"
+        className="group flex min-h-[2.5rem] min-w-0 max-w-[12.5rem] items-baseline gap-1 text-[14px] text-roast sm:max-w-[22rem]"
         data-testid="location-chip"
       >
-        <Icon name="pin" className="shrink-0 text-olive" />
-        <span className="truncate">
-          <span className="font-semibold text-espresso">{location.label}</span>
-          <span className="num text-muted"> · {radiusMi} mi</span>
-        </span>
-        <Icon name="chevronDown" size={14} className="shrink-0" />
+        <span className="shrink-0">From</span>
+        <span className="truncate font-serif text-[17px] italic text-espresso underline decoration-sage-deep decoration-dotted decoration-2 underline-offset-4 group-hover:decoration-olive">{location.label}</span>
+        <span className="num shrink-0 text-muted">· {radiusMi} mi</span>
+        <Icon name="chevronDown" size={13} className="shrink-0 self-center" />
       </button>
       {open && (
         <div
           role="dialog"
           aria-label="Choose starting location"
-          className={`fixed inset-x-3 top-[4.25rem] z-50 max-h-[80vh] overflow-y-auto rounded-sm border border-espresso/20 bg-paper p-5 shadow-float sm:absolute sm:inset-x-auto sm:top-full sm:mt-2 sm:w-[24rem] ${
+          className={`fixed inset-x-3 top-[4.5rem] z-50 max-h-[80vh] overflow-y-auto border-t-[3px] border-espresso bg-paper p-5 shadow-float sm:absolute sm:inset-x-auto sm:top-full sm:mt-2 sm:w-[25rem] ${
             align === "right" ? "sm:right-0" : "sm:left-0"
           }`}
         >

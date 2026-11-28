@@ -37,8 +37,7 @@ export default function AddCafePage() {
   return (
     <div>
       <PageHeader
-        tone="sage"
-        title="Add a cafe"
+        title={<>Add <span className="voice">a cafe</span></>}
         intro="Find it on Google Places to bring in its address, location, hours and photos. Your ratings stay entirely your own."
       />
       <div className="mx-auto max-w-3xl px-4 pb-16 sm:px-6">

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import CafeImage from "@/components/CafeImage";
+import CafeImage, { hasPhoto } from "@/components/CafeImage";
 import Icon from "@/components/Icon";
 import { RadiusControl } from "@/components/LocationPicker";
 import MapCanvas, { type MapPoint } from "@/components/map/MapCanvas";
@@ -166,34 +166,32 @@ export default function NearbyPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Toolbar: where from, how far, shuffle. Nothing to configure. */}
-      <div className="border-b border-sage-deep/40 bg-sage-wash px-4 py-3 sm:px-6">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="hidden font-serif text-[30px] leading-none sm:block">Nearby</h1>
-          <p className="min-w-0 text-[15px] text-roast">
-            Cafes near <span className="font-semibold text-espresso" data-testid="nearby-origin">{location.label}</span>
-          </p>
+      <div className="border-b-[3px] border-espresso bg-paper px-4 py-3 sm:px-6">
+        <div className="flex flex-wrap items-end gap-x-5 gap-y-2">
+          <h1 className="font-serif text-[30px] font-medium leading-none tracking-[-0.02em] sm:text-[40px]">
+            Near <span className="voice" data-testid="nearby-origin">{location.label}</span>
+          </h1>
           <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto sm:flex-1">
             <RadiusControl compact />
             <button
               type="button"
-              className="btn-primary btn-sm ml-auto shrink-0"
-              aria-label={mode === "all" ? "Random picks" : "Shuffle"}
+              className="btn-primary ml-auto shrink-0"
               onClick={() => (mode === "all" ? setMode("picks") : shuffle())}
               disabled={mode === "picks" && !canShuffle}
               title={mode === "picks" && !canShuffle ? "Every cafe in range is already showing" : "Show a different random set"}
               data-testid="nearby-shuffle"
             >
-              <Icon name="shuffle" size={15} /> <span className="hidden min-[420px]:inline">{mode === "all" ? "Random picks" : "Shuffle"}</span>
+              <Icon name="shuffle" size={16} /> {mode === "all" ? "Random picks" : "Deal again"}
             </button>
           </div>
         </div>
       </div>
 
       {/* Mobile map/list toggle */}
-      <div className="flex border-b border-sage-deep/40 bg-paper md:hidden" role="tablist" aria-label="View">
+      <div className="flex border-b border-espresso/30 bg-paper md:hidden" role="tablist" aria-label="View">
         {(["list", "map"] as const).map((v) => (
-          <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={`flex min-h-[2.75rem] flex-1 items-center justify-center gap-1.5 text-[15px] font-semibold ${view === v ? "bg-olive text-paper" : "text-roast"}`}>
-            <Icon name={v} size={15} /> {v === "list" ? "List" : "Map"}
+          <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={`flex min-h-[2.75rem] flex-1 items-center justify-center ${view === v ? "voice bg-sage text-[19px] text-espresso" : "dept text-[16px] text-roast"}`}>
+            {v === "list" ? "List" : "Map"}
           </button>
         ))}
       </div>
@@ -224,19 +222,19 @@ export default function NearbyPage() {
           </div>
           {gState.error && (
             <p role="alert" className="border-b border-line bg-terracotta-wash px-4 py-2 text-[14px] text-danger sm:px-6">
-              Google Places: {gState.error} Showing journal cafes only.
+              Couldn&apos;t reach Google just now, so these are cafes already in the guide.
             </p>
           )}
           {gState.notConfigured && (
-            <p className="border-b border-line bg-caramel-wash px-4 py-2 text-[14px] text-roast sm:px-6">Google Places isn&apos;t configured — showing journal cafes only.</p>
+            <p className="border-b border-line bg-caramel-wash px-4 py-2 text-[14px] text-roast sm:px-6">Showing cafes already in the guide; live Google listings aren&apos;t connected in this copy.</p>
           )}
 
           {busy ? (
             <p className="p-6 text-[15px] text-muted">Finding cafes near {location.label}…</p>
           ) : shown.length === 0 ? (
             <div className="p-8 text-center">
-              <p className="font-serif text-[24px]">No cafes within {radiusMi} mi</p>
-              <p className="mt-1 text-[15px] text-muted">Try a wider radius or a different starting point.</p>
+              <p className="voice text-[28px]">{gState.notConfigured && scored.length === 0 ? "The guide has no cafes yet" : `No cafes within ${radiusMi} mi`}</p>
+              <p className="mt-1 text-[15px] text-muted">{gState.notConfigured && scored.length === 0 ? "Add one, or load the sample guide from Rankings." : "Try a wider radius or a different starting point."}</p>
             </div>
           ) : (
             <ul>
@@ -261,11 +259,15 @@ export default function NearbyPage() {
                     data-id={e.id}
                     aria-current={active ? "true" : undefined}
                   >
-                    <div className="flex gap-3 px-4 py-3 sm:px-6">
-                      <Link href={e.href} className="flex min-w-0 flex-1 gap-3" data-testid="nearby-open">
-                        <CafeImage cafe={s ? s.cafe : { name: e.name, google: null }} photoName={photoName} width={240} className="h-[4.5rem] w-[4.5rem] shrink-0 sm:h-20 sm:w-24" />
+                    <div className="flex gap-3 px-4 py-3.5 sm:px-6">
+                      <Link href={e.href} className="flex min-w-0 flex-1 items-center gap-3.5" data-testid="nearby-open">
+                        {(s ? hasPhoto(s.cafe) : !!photoName) ? (
+                          <CafeImage cafe={s ? s.cafe : { name: e.name, google: null }} photoName={photoName} width={240} className="h-[4.5rem] w-[4.5rem] shrink-0 sm:h-20 sm:w-24" />
+                        ) : (
+                          <span className={`figure w-11 shrink-0 text-[40px] ${s ? "text-olive" : "text-sage-deep"}`} style={{ fontWeight: 900 }} aria-hidden="true">{String(idx + 1).padStart(2, "0")}</span>
+                        )}
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate font-serif text-[20px] leading-tight">{e.name}</span>
+                          <span className="block truncate font-serif text-[22px] font-medium leading-tight">{e.name}</span>
                           <span className="num mt-0.5 block text-[14px] text-muted">
                             {fmtDistance(e.distance)}
                             {fmtWalk(e.distance) && ` · ${fmtWalk(e.distance)}`}

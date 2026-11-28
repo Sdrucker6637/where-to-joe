@@ -68,7 +68,7 @@ await test("branding: title and wordmark", async () => {
 });
 
 await test("empty journal shows an empty state, then sample data loads", async () => {
-  await page.getByText("The journal is empty").waitFor();
+  await page.locator("#blank-title").waitFor();
   await page.click('[data-testid="load-sample"]');
   await page.locator('[data-testid="leaderboard-row"]').first().waitFor();
 });
@@ -319,7 +319,7 @@ await test("compare: select cafes and highlight per-category winners", async () 
 await test("compare selection persists after refresh", async () => {
   await page.reload();
   await page.locator('[data-testid="compare-cards"]').waitFor();
-  eq(await page.locator('[data-testid="compare-cards"] > div').count(), 3, "3 cafes still compared");
+  eq(await page.locator('[data-testid="compare-cards"] > li').count(), 3, "3 cafes still compared");
 });
 
 await test("saved: save, sort, remove, persist", async () => {
