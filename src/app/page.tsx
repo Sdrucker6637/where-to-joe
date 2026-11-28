@@ -5,7 +5,6 @@ import { useMemo, useState } from "react";
 import CategoryGlyph from "@/components/Glyph";
 import Icon from "@/components/Icon";
 import LeaderboardRow, { FeatureEntry, isTied, placeLine } from "@/components/LeaderboardRow";
-import { ABBR } from "@/components/Score";
 import SampleDataButton from "@/components/SampleDataButton";
 import { LoadingRows } from "@/components/States";
 import { useCafes } from "@/lib/cafes-context";
@@ -79,7 +78,7 @@ function BlankIssue() {
                   <span className="block h-3 w-3/4 border-b-2 border-dotted border-espresso/30" />
                   <span className="mt-3 grid max-w-[16rem] grid-cols-6 gap-2">
                     {PRIMARY_CATEGORIES.map((k) => (
-                      <span key={k} className="flex items-center gap-1"><CategoryGlyph k={k} size={11} /><span className="dept text-[11px] text-muted">{ABBR[k]}</span></span>
+                      <span key={k} className="flex items-center"><CategoryGlyph k={k} size={15} /></span>
                     ))}
                   </span>
                 </span>

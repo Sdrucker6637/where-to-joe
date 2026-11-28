@@ -261,10 +261,8 @@ export default function NearbyPage() {
                   >
                     <div className="flex gap-3 px-4 py-3.5 sm:px-6">
                       <Link href={e.href} className="flex min-w-0 flex-1 items-center gap-3.5" data-testid="nearby-open">
-                        {(s ? hasPhoto(s.cafe) : !!photoName) ? (
+                        {(s ? hasPhoto(s.cafe) : !!photoName) && (
                           <CafeImage cafe={s ? s.cafe : { name: e.name, google: null }} photoName={photoName} width={240} className="h-[4.5rem] w-[4.5rem] shrink-0 sm:h-20 sm:w-24" />
-                        ) : (
-                          <span className={`figure w-11 shrink-0 text-[40px] ${s ? "text-olive" : "text-sage-deep"}`} style={{ fontWeight: 900 }} aria-hidden="true">{String(idx + 1).padStart(2, "0")}</span>
                         )}
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-serif text-[22px] font-medium leading-tight">{e.name}</span>

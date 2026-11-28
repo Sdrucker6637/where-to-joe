@@ -194,7 +194,7 @@ export default function RatePage({ params }: { params: { id: string } }) {
           </aside>
         ) : (
           /* Phones: the live score and Save stay in reach above the tab bar. */
-          <div className="fixed inset-x-0 bottom-14 z-30 border-t border-sage-deep/50 bg-sage-wash px-4 py-2.5" aria-live="polite">
+          <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-sage-deep/50 bg-sage-wash px-4 py-2.5" aria-live="polite">
             {err && <div className="mb-2"><ErrorNote>{err}</ErrorNote></div>}
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">

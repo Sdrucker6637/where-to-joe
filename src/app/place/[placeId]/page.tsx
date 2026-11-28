@@ -134,7 +134,7 @@ export default function PlacePage({ params }: { params: { placeId: string } }) {
                   <Icon name="plus" size={14} /> {busy === "rate" ? "Adding…" : "Add & rate"}
                 </button>
                 <button className="btn-secondary btn-sm" disabled={!!busy} onClick={() => add("save")}>
-                  <Icon name="bookmark" size={14} /> Save for later
+                  <Icon name="bookmark" size={14} /> Add to wishlist
                 </button>
                 {g.mapsUri && <a href={g.mapsUri} target="_blank" rel="noreferrer" className="btn-ghost btn-sm">Google Maps <Icon name="external" size={13} /></a>}
               </div>

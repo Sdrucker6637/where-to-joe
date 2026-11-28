@@ -11,12 +11,12 @@ import Wordmark from "./Wordmark";
 import CompareTray from "./CompareTray";
 import { useMedia } from "@/lib/useMedia";
 
-/** The paper's departments, numbered like a contents page. */
-const NAV: { href: string; label: string; n: string }[] = [
-  { href: "/", label: "Rankings", n: "01" },
-  { href: "/discover", label: "Discover", n: "02" },
-  { href: "/nearby", label: "Nearby", n: "03" },
-  { href: "/saved", label: "Saved", n: "04" },
+/** The paper's departments. */
+const NAV: { href: string; label: string }[] = [
+  { href: "/", label: "Rankings" },
+  { href: "/discover", label: "Discover" },
+  { href: "/nearby", label: "Nearby" },
+  { href: "/wishlist", label: "Wishlist" },
 ];
 
 function isActive(path: string, href: string) {
@@ -74,7 +74,6 @@ export default function Shell({ children }: { children: ReactNode }) {
                 const on = isActive(path, n.href);
                 return (
                   <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className="group flex min-h-[2.75rem] items-baseline gap-1.5 pt-3">
-                    <span className={`figure text-[13px] ${on ? "text-terracotta-ink" : "text-muted"}`}>{n.n}</span>
                     <span
                       className={
                         on
@@ -124,7 +123,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <main id="main" className={fullBleed ? "flex min-h-0 flex-1 flex-col pb-14 md:pb-0" : "flex-1 pb-24 md:pb-0"}>
+      <main id="main" className={fullBleed ? "flex min-h-0 flex-1 flex-col pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0" : "flex-1 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-0"}>
         {children}
       </main>
 
@@ -143,10 +142,10 @@ export default function Shell({ children }: { children: ReactNode }) {
               <ul className="space-y-1.5 text-[16px]">
                 {NAV.map((n) => (
                   <li key={n.href}>
-                    <Link href={n.href} className="hover:text-caramel"><span className="figure mr-2 text-[14px] text-sage-wash">{n.n}</span>{n.label}</Link>
+                    <Link href={n.href} className="hover:text-caramel">{n.label}</Link>
                   </li>
                 ))}
-                <li><Link href="/add" className="hover:text-caramel"><span className="figure mr-2 text-[14px] text-sage-wash">+</span>Add a cafe</Link></li>
+                <li><Link href="/add" className="hover:text-caramel">Add a cafe</Link></li>
               </ul>
             </div>
             <div className="text-[16px] text-paper/85">
@@ -160,9 +159,14 @@ export default function Shell({ children }: { children: ReactNode }) {
 
       {!path.startsWith("/compare") && <CompareTray />}
 
-      {/* Phones: the departments on the olive spine. Fixed height so nothing
-          shifts while the browser's own toolbar collapses on scroll. */}
-      <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-40 h-14 bg-olive md:hidden">
+      {/* Phones: the departments on the olive spine. The labels sit in a fixed
+          56px row; the safe-area padding below them (the home-indicator strip)
+          is painted olive, and an olive apron extends further down so no page
+          shows beneath the bar while the browser's toolbar slides away. */}
+      <nav
+        aria-label="Primary"
+        className="fixed inset-x-0 bottom-0 z-40 bg-olive pb-[env(safe-area-inset-bottom)] after:absolute after:inset-x-0 after:top-full after:h-32 after:bg-olive md:hidden"
+      >
         <ul className="grid grid-cols-4">
           {NAV.map((n) => {
             const on = isActive(path, n.href);

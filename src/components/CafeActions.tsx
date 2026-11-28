@@ -10,7 +10,7 @@ export function SaveButton({ cafe, variant = "icon" }: { cafe: Cafe; variant?: "
   const { setSaved } = useCafes();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(false);
-  const label = cafe.saved ? `Remove ${cafe.name} from saved` : `Save ${cafe.name}`;
+  const label = cafe.saved ? `Remove ${cafe.name} from the wishlist` : `Add ${cafe.name} to the wishlist`;
   async function toggle(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
@@ -29,7 +29,7 @@ export function SaveButton({ cafe, variant = "icon" }: { cafe: Cafe; variant?: "
     return (
       <button onClick={toggle} disabled={busy} aria-pressed={cafe.saved} className={cafe.saved ? "btn btn-sm border-olive bg-sage-wash text-olive" : "btn-secondary btn-sm"}>
         <Icon name="bookmark" filled={cafe.saved} />
-        {err ? "Couldn't save — retry" : cafe.saved ? "Saved" : "Save"}
+        {err ? "Couldn't update, retry" : cafe.saved ? "On the wishlist" : "Wishlist"}
       </button>
     );
   return (

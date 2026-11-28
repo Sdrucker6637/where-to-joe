@@ -4,16 +4,6 @@ import { PRIMARY_CATEGORIES, type PrimaryCategory } from "@/lib/types";
 import CategoryGlyph from "./Glyph";
 import Icon from "./Icon";
 
-/** Three-letter column heads, as a pocket guide abbreviates them. */
-export const ABBR: Record<PrimaryCategory, string> = {
-  coffee: "Cof",
-  food: "Food",
-  atmosphere: "Atm",
-  service: "Serv",
-  value: "Val",
-  workability: "Work",
-};
-
 const SIZES = { sm: "text-[22px]", md: "text-[32px]", lg: "text-[48px]", xl: "text-[88px]" } as const;
 
 /** A bare score figure. Provisional scores carry a dotted caramel underline so
@@ -169,9 +159,8 @@ export function ScoreStrip({
         return (
           <li key={k} className="min-w-0" title={`${CATEGORY_META[k].label}: ${rated ? fmtScore(v) : "not rated"}`}>
             {showHeads && (
-              <span className="flex items-center gap-1 leading-none" aria-hidden="true">
-                <CategoryGlyph k={k} size={12} />
-                <span className="dept text-[12px] text-muted">{ABBR[k]}</span>
+              <span className="flex items-center leading-none" aria-hidden="true">
+                <CategoryGlyph k={k} size={compact ? 15 : 18} />
               </span>
             )}
             {showValues && (
@@ -190,9 +179,8 @@ export function ScoreStrip({
   );
 }
 
-/** The guide line at pocket size (phone rows): each measure's initial, its
- *  figure, and a short rule in its ink. Never colour alone. */
-const INITIAL: Record<PrimaryCategory, string> = { coffee: "C", food: "F", atmosphere: "A", service: "S", value: "V", workability: "W" };
+/** The guide line at pocket size (phone rows): each measure's glyph, its
+ *  figure, and a short rule in its ink. Labelled for screen readers. */
 export function MiniLine({ categories }: { categories: Record<PrimaryCategory, number | null> }) {
   return (
     <span className="grid grid-cols-6 gap-2" role="img" aria-label={PRIMARY_CATEGORIES.map((k) => `${CATEGORY_META[k].label} ${isRated(categories[k]) ? fmtScore(categories[k]) : "not rated"}`).join(", ")}>
@@ -200,8 +188,8 @@ export function MiniLine({ categories }: { categories: Record<PrimaryCategory, n
         const v = categories[k];
         return (
           <span key={k} className="block" aria-hidden="true">
-            <span className="flex items-baseline gap-0.5 leading-none">
-              <span className="dept text-[11px] text-muted">{INITIAL[k]}</span>
+            <span className="flex items-center gap-1 leading-none">
+              <CategoryGlyph k={k} size={12} />
               <span className={`figure text-[16px] ${isRated(v) ? "text-espresso" : "text-muted"}`}>{isRated(v) ? fmtScore(v) : "–"}</span>
             </span>
             <span className={`mt-1 block h-[3px] ${isRated(v) ? "bg-track" : "unrated-track"}`}>

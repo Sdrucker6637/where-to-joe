@@ -11,7 +11,7 @@ import Icon from "./Icon";
 import { placeLine, strengthLabel } from "./LeaderboardRow";
 import { OverallMark, ScoreStrip, StatusTag } from "./Score";
 
-/** A guide entry without a rank: for browsing (Discover) and the wishlist (Saved). */
+/** A guide entry without a rank, for browsing in Discover. */
 export default function CafeCard({ s }: { s: ScoredCafe }) {
   const { location } = useLocation();
   const { cafe, score } = s;
@@ -43,7 +43,7 @@ export default function CafeCard({ s }: { s: ScoredCafe }) {
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
           <StatusTag status={score.status} rated={score.ratedCount} total={score.total} />
           {cafe.saved && (
-            <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-olive"><Icon name="bookmark" size={13} filled /> Saved</span>
+            <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-olive"><Icon name="bookmark" size={13} filled /> On the wishlist</span>
           )}
           {note && <span className="voice text-[18px] text-roast"><span className="text-terracotta">&ldquo;</span>{note}<span className="text-terracotta">&rdquo;</span></span>}
         </div>

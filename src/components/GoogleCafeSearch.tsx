@@ -98,7 +98,7 @@ export default function GoogleCafeSearch({ initialQuery = "", query, autoNavigat
         ) : (
           <div className="flex gap-2">
             <button className="btn-secondary btn-sm" disabled={adding === p.placeId} onClick={() => add(p, true)}>
-              <Icon name="bookmark" size={14} /> Save for later
+              <Icon name="bookmark" size={14} /> Add to wishlist
             </button>
             <button className="btn-primary btn-sm" disabled={adding === p.placeId} onClick={() => add(p)}>
               {adding === p.placeId ? "Adding…" : "Add & rate"}

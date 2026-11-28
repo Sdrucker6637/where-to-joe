@@ -12,7 +12,7 @@ import type { Cafe, ClassOverride, PlaceResult } from "./types";
 interface CafesValue {
   mode: "firestore" | "local";
   /** Journal cafes that qualify as cafes. Every listing (Rankings, Discover,
-   *  Nearby, Saved) reads from these, so classification is applied once. */
+   *  Nearby, Wishlist) reads from these, so classification is applied once. */
   cafes: Cafe[];
   scored: ScoredCafe[];
   /** Journal records that don't qualify (automatically or by hand). Still

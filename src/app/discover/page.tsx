@@ -78,7 +78,7 @@ function FilterPanel({ f, setF, allTags }: { f: CafeFilters; setF: React.Dispatc
         </label>
         <label className="flex min-h-[2.25rem] items-center gap-2.5 text-[15px]">
           <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--olive))]" checked={f.savedOnly} onChange={(e) => set("savedOnly", e.target.checked)} />
-          Saved cafes
+          On the wishlist
         </label>
       </fieldset>
     </div>
@@ -123,7 +123,6 @@ export default function DiscoverPage() {
   return (
     <div>
       <PageHeader
-        folio="02"
         title={<>Discover <span className="voice">the whole guide</span></>}
         intro="Every cafe the circle has logged. Search it, filter it, sort it, or let us pick one for you."
       >
@@ -201,7 +200,7 @@ export default function DiscoverPage() {
                 <Icon name="sliders" size={15} /> Filters{activeCount ? ` (${activeCount})` : ""}
               </button>
               <button className={`chip shrink-0 ${f.completeOnly ? "chip-on" : ""}`} aria-pressed={f.completeOnly} onClick={() => set("completeOnly", !f.completeOnly)}>Fully rated</button>
-              <button className={`chip shrink-0 ${f.savedOnly ? "chip-on" : ""}`} aria-pressed={f.savedOnly} onClick={() => set("savedOnly", !f.savedOnly)}>Saved</button>
+              <button className={`chip shrink-0 ${f.savedOnly ? "chip-on" : ""}`} aria-pressed={f.savedOnly} onClick={() => set("savedOnly", !f.savedOnly)}>Wishlist</button>
             </div>
           )}
 

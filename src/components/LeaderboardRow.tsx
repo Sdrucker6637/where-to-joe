@@ -157,7 +157,7 @@ export default function LeaderboardRow({ entry, sortKey = "overall", tied = fals
           <OverallMark value={entry.value} status={provisional ? "provisional" : "definitive"} size="sm" label={sortKey === "overall" ? "Overall" : CATEGORY_META[sortKey].label} />
         </div>
       </Link>
-      <div className="absolute right-[5.6rem] top-1/2 hidden -translate-y-1/2 bg-paper lg:group-focus-within:flex lg:group-hover:flex">
+      <div className="absolute right-[27.75rem] top-1/2 hidden -translate-y-1/2 bg-paper lg:group-focus-within:flex lg:group-hover:flex">
         <SaveButton cafe={cafe} />
         <CompareToggle cafe={cafe} />
       </div>

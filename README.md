@@ -19,7 +19,7 @@ Built with Next.js 14 (App Router), TypeScript, Tailwind, Firebase Firestore, Go
 | **Cafe detail** | Photo and gallery (with Google attribution), leaderboard position, overall score with its status, six category bars, and the workability score with its note. Also price, hours, website, phone, distance and estimated walking time. The Google rating is shown in its own box. You can log visits (date, notes, observations, reasons to return, photos) and remove the cafe. |
 | **Rating sheet** | 0–10 slider plus a number box for each score, with an explicit *Not rated* state. Workability is rated like the other five, with one note. You can edit tags, price and location fields. A live score preview updates as you type. Saves write only the fields you changed. |
 | **Compare** | Two to four cafes, measure by measure: overall, the six categories, price and distance as bars; the winner of each row is marked. Not in the main menu: reached from any cafe's compare button and the compare bar. |
-| **Saved** | Shared wishlist. Sort by overall, workability, coffee, date saved or name. You can save from any card, the map preview, the detail page or Google search ("Save for later"). |
+| **Wishlist** (`/wishlist`; `/saved` redirects) | The circle's shared wishlist: cafes to try and favourites to return to, with unvisited ones marked. Sort by overall, workability, coffee, date added or name. Add from any card, the map preview, the detail page or Google search ("Add to wishlist"). |
 
 ## What counts as a cafe
 

@@ -27,6 +27,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Full-bleed on notched phones; the tab bar paints the home-indicator strip.
+  viewportFit: "cover",
   themeColor: "#F4EEE0",
 };
 

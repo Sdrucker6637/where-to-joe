@@ -345,22 +345,23 @@ await test("compare selection persists after refresh", async () => {
   eq(await page.locator('[data-testid="compare-cards"] > li').count(), 3, "3 cafes still compared");
 });
 
-await test("saved: save, sort, remove, persist", async () => {
+await test("wishlist: add, sort, remove, persist; old /saved links redirect", async () => {
   await page.goto(BASE + "/saved");
+  await page.waitForURL("**/wishlist");
   await page.locator('[data-testid="saved-list"]').waitFor();
   const before = await page.locator('[data-testid="cafe-card"]').count();
   eq(before, 4, "sample has 4 saved");
   eq(await page.locator('[data-testid="cafe-card"] h3').first().innerText(), "Linden & Lamp", "sorted by overall");
   await page.selectOption('[data-testid="saved-sort"]', "name");
   eq(await page.locator('[data-testid="cafe-card"] h3').first().innerText(), "Atlas Coffee Library", "sorted by name");
-  await page.getByRole("button", { name: "Remove Copperpot Bakery & Bar from saved" }).click();
+  await page.getByRole("button", { name: "Remove Copperpot Bakery & Bar from the wishlist" }).click();
   await page.waitForTimeout(200);
   eq(await page.locator('[data-testid="cafe-card"]').count(), 3, "removed");
   await page.goto(BASE + "/cafe/demo_3");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await page.goto(BASE + "/saved");
+  await page.getByRole("button", { name: "Wishlist", exact: true }).click();
+  await page.goto(BASE + "/wishlist");
   await page.locator('[data-testid="saved-list"]').waitFor();
-  eq(await page.locator('[data-testid="cafe-card"]').count(), 4, "saved from detail page, persisted");
+  eq(await page.locator('[data-testid="cafe-card"]').count(), 4, "added from the detail page, persisted");
 });
 
 await test("visits: log a visit with a photo; persists", async () => {
