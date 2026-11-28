@@ -156,6 +156,9 @@
     @apply w-full border-0 border-b-2 border-espresso bg-transparent px-0 py-2 font-serif text-[22px] text-espresso placeholder:text-muted focus:border-olive focus:outline-none focus:ring-0 sm:text-[26px];
   }
   .field-line::placeholder { font-style: italic; }
+  /* The browser's own clear button is replaced by one drawn in the paper's style. */
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
 }
 
 /* "Ranked by" line: sort options set as running text. The chosen one turns

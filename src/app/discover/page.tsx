@@ -147,7 +147,7 @@ export default function DiscoverPage() {
       <PageHeader
         folio="02"
         title={<>Discover <span className="voice">the whole guide</span></>}
-        intro="Every cafe the circle has logged, by name, neighborhood, street or trait. Press Enter to look further, on Google."
+        intro="Every cafe the circle has logged. Search it, filter it, or sort it."
       >
         <form
           role="search"
@@ -157,19 +157,44 @@ export default function DiscoverPage() {
             searchGoogle();
           }}
         >
-          <label htmlFor="discover-q" className="sr-only">Search cafes</label>
-          <input
-            className="field-line"
-            id="discover-q"
-            type="search"
-            value={f.text}
-            onChange={(e) => {
-              set("text", e.target.value);
-              if (!e.target.value.trim()) setGoogleQuery(null);
-            }}
-            placeholder="Chelsea, pour-over, Bleecker St, quiet…"
-            data-testid="discover-search"
-          />
+          <label htmlFor="discover-q" className="dept text-[15px] text-espresso">Search the guide</label>
+          <div className="mt-1 flex items-end gap-3">
+            <div className="relative min-w-0 flex-1">
+              <Icon name="search" size={20} className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 text-olive" />
+              <input
+                className="field-line !pl-8 !pr-10"
+                id="discover-q"
+                type="search"
+                value={f.text}
+                onChange={(e) => {
+                  set("text", e.target.value);
+                  if (!e.target.value.trim()) setGoogleQuery(null);
+                }}
+                placeholder="Name, neighborhood, street or trait"
+                aria-describedby="discover-q-help"
+                data-testid="discover-search"
+              />
+              {f.text && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    set("text", "");
+                    setGoogleQuery(null);
+                  }}
+                  className="absolute right-0 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center text-muted hover:text-espresso"
+                  aria-label="Clear search"
+                >
+                  <Icon name="close" size={16} />
+                </button>
+              )}
+            </div>
+            <button type="submit" className="btn-primary mb-0.5 shrink-0" disabled={!f.text.trim()} data-testid="discover-submit">
+              Search
+            </button>
+          </div>
+          <p id="discover-q-help" className="mt-2 text-[14px] text-muted">
+            The list below narrows as you type. <span className="font-semibold text-roast">Search</span> also checks Google for cafes that aren&apos;t in the guide yet.
+          </p>
         </form>
       </PageHeader>
 
@@ -203,6 +228,7 @@ export default function DiscoverPage() {
           <div className="flex flex-wrap items-end justify-between gap-3 border-b-[3px] border-espresso pb-2">
             <p className="text-[15px] text-roast" aria-live="polite" data-testid="discover-count">
               <span className="figure mr-1.5 text-[44px] text-espresso">{results.length}</span>of {cafes.length} cafes
+              {f.text.trim() && <> matching <span className="voice text-[17px] text-espresso">&ldquo;{f.text.trim()}&rdquo;</span></>}
             </p>
             <label className="flex items-center gap-2 text-[14px] text-roast">
               Sort

@@ -150,7 +150,8 @@ export default function RankingsPage() {
               </div>
               <label className="relative block">
                 <span className="sr-only">Search the rankings</span>
-                <input className="field-line !text-[20px]" type="search" placeholder="Find a cafe or neighborhood…" value={q} onChange={(e) => setQ(e.target.value)} data-testid="rankings-search" />
+                <Icon name="search" size={18} className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 text-olive" />
+                <input className="field-line !pl-7 !text-[20px]" type="search" placeholder="Find a cafe or neighborhood…" value={q} onChange={(e) => setQ(e.target.value)} data-testid="rankings-search" />
               </label>
             </div>
           </li>

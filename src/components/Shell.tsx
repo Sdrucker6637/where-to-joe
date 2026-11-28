@@ -62,7 +62,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-40 bg-paper/95 backdrop-blur-[2px] supports-[backdrop-filter]:bg-paper/90">
         <div className="mx-auto max-w-page px-4 sm:px-6">
           {/* Running line */}
-          <div className="hidden items-center justify-between gap-6 border-b border-espresso/25 py-1.5 text-[13px] text-roast md:flex">
+          <div className="hidden items-baseline justify-between gap-6 border-b border-espresso/25 py-2 text-[13px] text-roast md:flex">
             <p>
               <span className="voice text-[15px] text-espresso">An independent cafe guide</span>, kept by a few friends who argue about coffee
               {cafes.length > 0 && <> · <span className="num">{cafes.length}</span> cafes rated so far</>}
@@ -70,13 +70,13 @@ export default function Shell({ children }: { children: ReactNode }) {
             {wide && <LocationPicker />}
           </div>
           {/* Nameplate + departments */}
-          <div className="flex items-center gap-3 py-2.5 md:items-end md:py-3">
+          <div className="flex items-baseline gap-3 pb-1 pt-3 md:py-3">
             <Wordmark compact />
-            <nav aria-label="Primary" className="ml-auto hidden items-end gap-5 md:flex lg:gap-7">
+            <nav aria-label="Primary" className="ml-auto hidden items-baseline gap-5 md:flex lg:gap-7">
               {NAV.map((n) => {
                 const on = isActive(path, n.href);
                 return (
-                  <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className="group flex min-h-[2.75rem] items-end gap-1.5 pb-0.5">
+                  <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className="group flex min-h-[2.75rem] items-baseline gap-1.5 pt-3">
                     <span className={`figure text-[13px] ${on ? "text-terracotta-ink" : "text-muted"}`}>{n.n}</span>
                     <span
                       className={
@@ -97,8 +97,13 @@ export default function Shell({ children }: { children: ReactNode }) {
                 <Icon name="plus" size={15} /> Add a cafe
               </Link>
             </nav>
-            {!wide && <div className="ml-auto md:hidden"><LocationPicker /></div>}
           </div>
+          {/* Phones: the location gets its own line under the nameplate, flush left. */}
+          {!wide && (
+            <div className="pb-1.5 md:hidden">
+              <LocationPicker />
+            </div>
+          )}
         </div>
         {/* The double rule under every masthead */}
         <div className="mx-auto max-w-page px-4 sm:px-6" aria-hidden="true">

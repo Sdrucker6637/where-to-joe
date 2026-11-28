@@ -224,13 +224,13 @@ export default function LocationPicker({ align = "right" }: { align?: "left" | "
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="group flex min-h-[2.5rem] min-w-0 max-w-[12.5rem] items-baseline gap-1 text-[14px] text-roast sm:max-w-[22rem]"
+        className="group inline-flex min-h-[2.25rem] min-w-0 max-w-full items-baseline gap-1.5 text-[14px] leading-none text-roast md:min-h-0 md:max-w-[22rem]"
         data-testid="location-chip"
       >
         <span className="shrink-0">From</span>
-        <span className="truncate font-serif text-[17px] italic text-espresso underline decoration-sage-deep decoration-dotted decoration-2 underline-offset-4 group-hover:decoration-olive">{location.label}</span>
+        <span className="truncate font-serif text-[17px] italic leading-tight text-espresso underline decoration-sage-deep decoration-dotted decoration-2 underline-offset-[5px] group-hover:decoration-olive">{location.label}</span>
         <span className="num shrink-0 text-muted">· {radiusMi} mi</span>
-        <Icon name="chevronDown" size={13} className="shrink-0 self-center" />
+        <Icon name="chevronDown" size={13} className="shrink-0 translate-y-[2px]" />
       </button>
       {open && (
         <div

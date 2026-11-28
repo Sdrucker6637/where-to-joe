@@ -123,7 +123,8 @@ export default function ComparePage() {
         <div className="flex flex-wrap items-center gap-3">
           <label className="relative min-w-[16rem] flex-1">
             <span className="sr-only">Find a cafe to compare</span>
-            <input className="field-line !text-[20px]" value={q} onChange={(e) => setQ(e.target.value)} placeholder={full ? `Compare holds up to ${MAX_COMPARE} cafes` : "Add a cafe from the journal"} disabled={full} data-testid="compare-search" />
+            <Icon name="search" size={18} className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 text-olive" />
+            <input className="field-line !pl-7 !text-[20px]" value={q} onChange={(e) => setQ(e.target.value)} placeholder={full ? `Compare holds up to ${MAX_COMPARE} cafes` : "Add a cafe from the journal"} disabled={full} data-testid="compare-search" />
           </label>
           {cafes.length > 0 && <button className="btn-ghost btn-sm" onClick={clear}>Clear all</button>}
         </div>
