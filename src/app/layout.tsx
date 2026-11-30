@@ -21,7 +21,8 @@ export const metadata: Metadata = {
   description: BRAND.description,
   applicationName: BRAND.name,
   openGraph: { title: BRAND.name, description: BRAND.tagline, siteName: BRAND.name, type: "website" },
-  icons: { icon: "/icon.svg" },
+  // Icons come from src/app/icon.svg and src/app/apple-icon.png (Next file conventions).
+  appleWebApp: { title: "Where to Joe", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
